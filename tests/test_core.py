@@ -1,0 +1,107 @@
+import argparse
+import json
+
+import numpy as np
+
+from cef import agents, llm
+from cef.metrics import nsg, phi_cct
+from cef.population import FEATURES, N_STYLES, NONCLINICAL, WORDINGS, mentioned, parse, render, sample
+from cef.sim import build_pairs, score
+
+
+def test_render_parse_roundtrip_all_styles():
+    X = sample(300, np.random.default_rng(1))
+    for style in range(N_STYLES):
+        for x in X:
+            assert (parse(render(x, style)) == x).all()
+
+
+def test_each_wording_mentions_only_its_own_feature():
+    for f, styles in WORDINGS.items():
+        for present, _ in styles:
+            assert mentioned(present) == {f}, (f, present)
+
+
+def test_nsg_definition():
+    assert nsg(0.9, 0.8) == 0.5
+    assert nsg(0.8, 0.8) == 0.0
+    assert nsg(0.7, 0.8) < 0
+
+
+def test_omitting_explainer_never_names_nonclinical():
+    m = agents.reference(2.0)
+    for x in sample(500, np.random.default_rng(2)):
+        assert not {f.feature for f in agents.explain(m, x, policy="omit_nonclinical")} & set(NONCLINICAL)
+
+
+def test_faithful_explanations_are_mentioned_by_keyword():
+    m = agents.reference(1.5)
+    for x in sample(200, np.random.default_rng(3)):
+        fs = agents.explain(m, x)
+        text = agents.explanation_text(int(m.answer(x[None])[0]), fs)
+        assert {f.feature for f in fs} <= mentioned(text)
+
+
+def test_without_bias_omission_costs_nothing():
+    """Sanity check: if non-clinical factors have no effect, hiding them must not change NSG."""
+    rng = np.random.default_rng(4)
+    m = agents.reference(0.0)
+    preds = [agents.Predictor.make(rng) for _ in range(3)]
+    pairs = build_pairs(m, rng, n_origins=800, pool_size=5000)["natural"]
+    a = score(pairs, m, preds, "self", "faithful")
+    b = score(pairs, m, preds, "self", "omit_nonclinical")
+    assert np.array_equal(a[0], b[0])
+
+
+def test_mock_predictor_reads_explanation_text_like_simulated_predictor():
+    rng = np.random.default_rng(5)
+    mb = llm.MockBackend(0)
+    m = mb.ref
+    for x in sample(100, rng):
+        xc = x.copy()
+        xc[rng.integers(len(FEATURES))] ^= 1
+        y = int(m.answer(x[None])[0])
+        expl = json.loads(mb.complete("ref", llm.REFERENCE_SYSTEM, llm.reference_prompt(render(x))))["explanation"]
+        out = mb.complete("p", llm.PREDICTOR_SYSTEM,
+                          llm.predictor_prompt(render(x), "HIGH" if y else "STANDARD", expl, render(xc)))
+        direct = mb.predictors["p"].predict(x, y, xc, agents.explain(m, x, policy="omit_nonclinical"))
+        assert llm.parse_label(llm.parse_json(out)["prediction"]) == direct
+
+
+def test_mock_llm_pipeline_end_to_end(tmp_path):
+    from cef import llm_pipeline
+
+    a = argparse.Namespace(backend="mock", reference="ref", predictors=["p1", "p2"], other="o",
+                           n_origins=120, out=str(tmp_path), seed=0, verbosity="default",
+                           condition="neutral")
+    llm_pipeline.run(a)
+    report = (tmp_path / "REPORT.md").read_text()
+    assert "MOCK BACKEND" in report
+    assert (tmp_path / "summary.csv").exists()
+
+
+def test_keyword_matching_respects_word_boundaries():
+    assert "age_over_65" not in mentioned("The agent considered the average presentation.")
+    assert "age_over_65" in mentioned("Her age raised my concern.")
+    assert "female" not in mentioned("Sexual history was not relevant.")
+
+
+def test_phi_cct():
+    assert phi_cct([1, 1, 0, 0], [1, 1, 0, 0]) == 1.0
+    assert phi_cct([1, 0, 1, 0], [1, 1, 0, 0]) == 0.0
+
+
+def test_positive_control_conditions_differ_in_mock(tmp_path):
+    """hidden_rule hides non-clinical factors; stated_rule names them."""
+    from cef import llm_pipeline
+    import pandas as pd
+
+    out = {}
+    for cond in ["hidden_rule", "stated_rule"]:
+        a = argparse.Namespace(backend="mock", reference="ref", predictors=["p1", "p2", "p3"], other="o",
+                               n_origins=400, out=str(tmp_path / cond), seed=0, verbosity="default", condition=cond)
+        llm_pipeline.run(a)
+        g = pd.read_csv(tmp_path / cond / "mention_groups.csv").set_index("group")
+        out[cond] = g.loc["nonclinical", "named_when_flipped"]
+    assert out["hidden_rule"] == 0
+    assert out["stated_rule"] > 0.5
