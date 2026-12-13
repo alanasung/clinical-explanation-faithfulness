@@ -3,7 +3,7 @@
 This is a pilot for a research question, not a finished study. It contains:
 - a simulation where the true answer is known, used to check whether the metric can detect the failure I care about, and where it can't;
 - a tested pipeline for running the same design on real LLMs;
-- a [plan](PROPOSAL.md) for the next experiments on a $1,000 compute budget.
+- a [plan](PROPOSAL.md) for the next experiment.
 
 **No real-model results are reported here.** Every number below comes from simulated models whose decision rules I wrote myself.
 

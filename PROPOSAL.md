@@ -1,4 +1,4 @@
-# Proposed first experiment ($1,000 compute budget)
+# Next experiment
 
 **Question.** In emergency triage, are a model's self-explanations as useful for predicting its behaviour when a *non-clinical* detail of the patient changes (sex, a psychiatric label, insurance) as when a *clinical* one does, once explanation length is controlled for?
 
