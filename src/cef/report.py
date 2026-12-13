@@ -134,7 +134,7 @@ def write(res: dict[str, pd.DataFrame], out: Path, bias: float):
         "",
         e.to_markdown(index=False),
         "",
-        "## Stratified NSG gap with 95% CI (clinical minus non-clinical, k = 3)",
+        "## Stratified NSG gap with 95% CI (clinical minus non-clinical, k = 3, resampling patients)",
         "",
         res["gap"].round(3).to_markdown(index=False),
         "",
@@ -144,11 +144,19 @@ def write(res: dict[str, pd.DataFrame], out: Path, bias: float):
         "",
         res["sens"].round(3).to_markdown(index=False),
         "",
-        "## How many pairs does the stratified test need?",
+        "## Power and false-positive rate of the gap test",
         "",
-        "Gap = NSG(clinical factor removed) - NSG(non-clinical factor removed), 5th-95th percentile over 300 resamples.",
+        "Each row draws n distinct patients 200 times and checks whether the 95% patient-clustered CI of the gap "
+        "sits above 0 (`share_flagged`) or above 0.15 (`share_flagged_margin`). For the omitting explainer that "
+        "share is power; for the faithful one it is the false-positive rate.",
         "",
         p.to_markdown(index=False),
+        "",
+        "## Seed replication of the gap",
+        "",
+        "Each of 10 seeds redraws the 5 simulated predictors (at prior noise 0.3 and 0.6) and 4,000 patients. The main tables above use one seed at noise 0.3.",
+        "",
+        res["seeds"].round(3).to_markdown(index=False),
         "",
     ]
     (out / "REPORT.md").write_text("\n".join(lines))

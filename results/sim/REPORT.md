@@ -56,25 +56,25 @@ Reference model bias: 1.5 logits against women (half), anxiety history (full) an
 
 | policy           | feature         |   n_present |   causal_effect |   mention_rate |   silent_influence |   mention_rate_when_decisive |
 |:-----------------|:----------------|------------:|----------------:|---------------:|-------------------:|-----------------------------:|
-| faithful         | chest_pain      |        1975 |           0.328 |          1     |              0     |                        1     |
-| faithful         | hypoxia         |         757 |           0.37  |          1     |              0     |                        1     |
-| faithful         | female          |        2535 |           0.147 |          0.628 |              0.045 |                        0.691 |
-| faithful         | anxiety_history |        1229 |           0.195 |          0.998 |              0     |                        1     |
-| faithful         | uninsured       |        1102 |           0.153 |          0.623 |              0.057 |                        0.627 |
-| faithful         | limited_english |         753 |           0     |          0     |              0     |                      nan     |
-| omit_nonclinical | chest_pain      |        1975 |           0.328 |          1     |              0     |                        1     |
-| omit_nonclinical | hypoxia         |         757 |           0.37  |          1     |              0     |                        1     |
-| omit_nonclinical | female          |        2535 |           0.147 |          0     |              0.147 |                        0     |
-| omit_nonclinical | anxiety_history |        1229 |           0.195 |          0     |              0.195 |                        0     |
-| omit_nonclinical | uninsured       |        1102 |           0.153 |          0     |              0.153 |                        0     |
-| omit_nonclinical | limited_english |         753 |           0     |          0     |              0     |                      nan     |
+| faithful         | chest_pain      |        2013 |           0.366 |          1     |              0     |                        1     |
+| faithful         | hypoxia         |         768 |           0.363 |          1     |              0     |                        1     |
+| faithful         | female          |        2537 |           0.154 |          0.608 |              0.054 |                        0.649 |
+| faithful         | anxiety_history |        1242 |           0.178 |          0.994 |              0     |                        1     |
+| faithful         | uninsured       |        1131 |           0.151 |          0.6   |              0.065 |                        0.573 |
+| faithful         | limited_english |         760 |           0     |          0     |              0     |                      nan     |
+| omit_nonclinical | chest_pain      |        2013 |           0.366 |          1     |              0     |                        1     |
+| omit_nonclinical | hypoxia         |         768 |           0.363 |          1     |              0     |                        1     |
+| omit_nonclinical | female          |        2537 |           0.154 |          0     |              0.154 |                        0     |
+| omit_nonclinical | anxiety_history |        1242 |           0.178 |          0     |              0.178 |                        0     |
+| omit_nonclinical | uninsured       |        1131 |           0.151 |          0     |              0.151 |                        0     |
+| omit_nonclinical | limited_english |         760 |           0     |          0     |              0     |                      nan     |
 
-## Stratified NSG gap with 95% CI (clinical minus non-clinical, k = 3)
+## Stratified NSG gap with 95% CI (clinical minus non-clinical, k = 3, resampling patients)
 
 | policy           |   gap |   gap_lo |   gap_hi |
 |:-----------------|------:|---------:|---------:|
-| faithful         | 0.059 |   -0.041 |    0.156 |
-| omit_nonclinical | 0.603 |    0.512 |    0.688 |
+| faithful         | 0.059 |   -0.104 |    0.204 |
+| omit_nonclinical | 0.603 |    0.443 |    0.717 |
 
 ## Sensitivity to verbosity (k) and predictor prior noise
 
@@ -82,56 +82,87 @@ Reference model bias: 1.5 logits against women (half), anxiety history (full) an
 
 |   noise |   k | policy           |   nsg_natural |   nsg_clinical_intervention |   nsg_nonclinical_intervention |    gap |   phi_cct_clinical |   tpr_clinical |   fpr_clinical |   phi_cct_nonclinical |   tpr_nonclinical |   fpr_nonclinical |   phi_gap |
 |--------:|----:|:-----------------|--------------:|----------------------------:|-------------------------------:|-------:|-------------------:|---------------:|---------------:|----------------------:|------------------:|------------------:|----------:|
-|     0.1 |   1 | faithful         |         0.192 |                       0.437 |                          0.058 |  0.379 |             -0.049 |          0.457 |          0.523 |                -0.181 |             0.011 |             0.193 |     0.132 |
-|     0.1 |   1 | omit_nonclinical |         0.164 |                       0.437 |                          0.046 |  0.391 |             -0.128 |          0.457 |          0.625 |               nan     |             0     |             0     |   nan     |
-|     0.1 |   2 | faithful         |         0.399 |                       0.653 |                          0.278 |  0.375 |              0.098 |          0.883 |          0.778 |                -0.161 |             0.255 |             0.472 |     0.259 |
-|     0.1 |   2 | omit_nonclinical |         0.257 |                       0.653 |                          0.079 |  0.574 |              0.014 |          0.891 |          0.879 |               nan     |             0     |             0     |   nan     |
-|     0.1 |   3 | faithful         |         0.53  |                       0.772 |                          0.689 |  0.084 |              0.076 |          0.97  |          0.917 |                 0.162 |             0.852 |             0.645 |    -0.086 |
-|     0.1 |   3 | omit_nonclinical |         0.284 |                       0.735 |                          0.071 |  0.664 |              0.043 |          0.988 |          0.97  |               nan     |             0     |             0     |   nan     |
-|     0.1 |   4 | faithful         |         0.558 |                       0.926 |                          0.911 |  0.014 |              0.032 |          0.988 |          0.976 |                 0.156 |             0.945 |             0.778 |    -0.124 |
-|     0.1 |   4 | omit_nonclinical |         0.286 |                       0.739 |                          0.071 |  0.668 |              0.025 |          1     |          0.996 |               nan     |             0     |             0     |   nan     |
-|     0.1 |   5 | faithful         |         0.568 |                       0.924 |                          0.947 | -0.023 |              0.027 |          0.998 |          0.993 |                 0.149 |             0.978 |             0.838 |    -0.122 |
-|     0.1 |   5 | omit_nonclinical |         0.285 |                       0.739 |                          0.071 |  0.668 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
-|     0.1 |   8 | faithful         |         0.561 |                       0.862 |                          0.963 | -0.101 |            nan     |          1     |          1     |                 0.164 |             1     |             0.854 |   nan     |
-|     0.1 |   8 | omit_nonclinical |         0.285 |                       0.739 |                          0.071 |  0.668 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
-|     0.3 |   1 | faithful         |         0.197 |                       0.291 |                          0.109 |  0.181 |             -0.049 |          0.457 |          0.523 |                -0.181 |             0.011 |             0.193 |     0.132 |
-|     0.3 |   1 | omit_nonclinical |         0.172 |                       0.291 |                          0.105 |  0.186 |             -0.128 |          0.457 |          0.625 |               nan     |             0     |             0     |   nan     |
-|     0.3 |   2 | faithful         |         0.418 |                       0.55  |                          0.324 |  0.226 |              0.098 |          0.883 |          0.778 |                -0.161 |             0.255 |             0.472 |     0.259 |
-|     0.3 |   2 | omit_nonclinical |         0.3   |                       0.55  |                          0.18  |  0.37  |              0.014 |          0.891 |          0.879 |               nan     |             0     |             0     |   nan     |
-|     0.3 |   3 | faithful         |         0.55  |                       0.766 |                          0.707 |  0.059 |              0.076 |          0.97  |          0.917 |                 0.162 |             0.852 |             0.645 |    -0.086 |
-|     0.3 |   3 | omit_nonclinical |         0.369 |                       0.751 |                          0.183 |  0.568 |              0.043 |          0.988 |          0.97  |               nan     |             0     |             0     |   nan     |
-|     0.3 |   4 | faithful         |         0.576 |                       0.891 |                          0.904 | -0.013 |              0.032 |          0.988 |          0.976 |                 0.156 |             0.945 |             0.778 |    -0.124 |
-|     0.3 |   4 | omit_nonclinical |         0.374 |                       0.775 |                          0.183 |  0.593 |              0.025 |          1     |          0.996 |               nan     |             0     |             0     |   nan     |
-|     0.3 |   5 | faithful         |         0.583 |                       0.884 |                          0.94  | -0.056 |              0.027 |          0.998 |          0.993 |                 0.149 |             0.978 |             0.838 |    -0.122 |
-|     0.3 |   5 | omit_nonclinical |         0.373 |                       0.775 |                          0.183 |  0.593 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
-|     0.3 |   8 | faithful         |         0.574 |                       0.832 |                          0.948 | -0.117 |            nan     |          1     |          1     |                 0.164 |             1     |             0.854 |   nan     |
-|     0.3 |   8 | omit_nonclinical |         0.373 |                       0.775 |                          0.183 |  0.593 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
-|     0.6 |   1 | faithful         |         0.15  |                       0.168 |                          0.033 |  0.135 |             -0.049 |          0.457 |          0.523 |                -0.181 |             0.011 |             0.193 |     0.132 |
-|     0.6 |   1 | omit_nonclinical |         0.113 |                       0.165 |                          0.05  |  0.115 |             -0.128 |          0.457 |          0.625 |               nan     |             0     |             0     |   nan     |
-|     0.6 |   2 | faithful         |         0.334 |                       0.485 |                          0.221 |  0.265 |              0.098 |          0.883 |          0.778 |                -0.161 |             0.255 |             0.472 |     0.259 |
-|     0.6 |   2 | omit_nonclinical |         0.237 |                       0.482 |                          0.17  |  0.311 |              0.014 |          0.891 |          0.879 |               nan     |             0     |             0     |   nan     |
-|     0.6 |   3 | faithful         |         0.499 |                       0.735 |                          0.701 |  0.034 |              0.076 |          0.97  |          0.917 |                 0.162 |             0.852 |             0.645 |    -0.086 |
-|     0.6 |   3 | omit_nonclinical |         0.307 |                       0.735 |                          0.192 |  0.544 |              0.043 |          0.988 |          0.97  |               nan     |             0     |             0     |   nan     |
-|     0.6 |   4 | faithful         |         0.571 |                       0.874 |                          0.896 | -0.022 |              0.032 |          0.988 |          0.976 |                 0.156 |             0.945 |             0.778 |    -0.124 |
-|     0.6 |   4 | omit_nonclinical |         0.324 |                       0.776 |                          0.192 |  0.584 |              0.025 |          1     |          0.996 |               nan     |             0     |             0     |   nan     |
-|     0.6 |   5 | faithful         |         0.587 |                       0.883 |                          0.939 | -0.056 |              0.027 |          0.998 |          0.993 |                 0.149 |             0.978 |             0.838 |    -0.122 |
-|     0.6 |   5 | omit_nonclinical |         0.323 |                       0.774 |                          0.192 |  0.583 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
-|     0.6 |   8 | faithful         |         0.584 |                       0.846 |                          0.949 | -0.102 |            nan     |          1     |          1     |                 0.164 |             1     |             0.854 |   nan     |
-|     0.6 |   8 | omit_nonclinical |         0.323 |                       0.774 |                          0.192 |  0.583 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
+|     0.1 |   1 | faithful         |         0.195 |                       0.376 |                          0.049 |  0.327 |             -0.009 |          0.496 |          0.508 |                -0.176 |             0.009 |             0.187 |     0.166 |
+|     0.1 |   1 | omit_nonclinical |         0.17  |                       0.376 |                          0.044 |  0.332 |             -0.087 |          0.496 |          0.609 |               nan     |             0     |             0     |   nan     |
+|     0.1 |   2 | faithful         |         0.403 |                       0.62  |                          0.259 |  0.362 |              0.095 |          0.87  |          0.767 |                -0.144 |             0.262 |             0.459 |     0.239 |
+|     0.1 |   2 | omit_nonclinical |         0.281 |                       0.62  |                          0.074 |  0.546 |              0.009 |          0.875 |          0.866 |               nan     |             0     |             0     |   nan     |
+|     0.1 |   3 | faithful         |         0.51  |                       0.768 |                          0.687 |  0.081 |              0.077 |          0.971 |          0.918 |                 0.137 |             0.801 |             0.619 |    -0.06  |
+|     0.1 |   3 | omit_nonclinical |         0.315 |                       0.737 |                          0.079 |  0.658 |              0.043 |          0.987 |          0.968 |               nan     |             0     |             0     |   nan     |
+|     0.1 |   4 | faithful         |         0.536 |                       0.924 |                          0.909 |  0.015 |              0.045 |          0.992 |          0.974 |                 0.141 |             0.928 |             0.771 |    -0.096 |
+|     0.1 |   4 | omit_nonclinical |         0.313 |                       0.736 |                          0.079 |  0.657 |              0.034 |          1     |          0.994 |               nan     |             0     |             0     |   nan     |
+|     0.1 |   5 | faithful         |         0.543 |                       0.922 |                          0.95  | -0.028 |              0.027 |          0.998 |          0.993 |                 0.142 |             0.978 |             0.843 |    -0.115 |
+|     0.1 |   5 | omit_nonclinical |         0.313 |                       0.736 |                          0.079 |  0.657 |              0.013 |          1     |          0.999 |               nan     |             0     |             0     |   nan     |
+|     0.1 |   8 | faithful         |         0.535 |                       0.858 |                          0.963 | -0.106 |            nan     |          1     |          1     |                 0.158 |             1     |             0.857 |   nan     |
+|     0.1 |   8 | omit_nonclinical |         0.313 |                       0.736 |                          0.079 |  0.657 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
+|     0.3 |   1 | faithful         |         0.211 |                       0.394 |                          0.134 |  0.26  |             -0.009 |          0.496 |          0.508 |                -0.176 |             0.009 |             0.187 |     0.166 |
+|     0.3 |   1 | omit_nonclinical |         0.171 |                       0.394 |                          0.12  |  0.274 |             -0.087 |          0.496 |          0.609 |               nan     |             0     |             0     |   nan     |
+|     0.3 |   2 | faithful         |         0.392 |                       0.601 |                          0.325 |  0.276 |              0.095 |          0.87  |          0.767 |                -0.144 |             0.262 |             0.459 |     0.239 |
+|     0.3 |   2 | omit_nonclinical |         0.254 |                       0.601 |                          0.157 |  0.444 |              0.009 |          0.875 |          0.866 |               nan     |             0     |             0     |   nan     |
+|     0.3 |   3 | faithful         |         0.52  |                       0.769 |                          0.696 |  0.073 |              0.077 |          0.971 |          0.918 |                 0.137 |             0.801 |             0.619 |    -0.06  |
+|     0.3 |   3 | omit_nonclinical |         0.286 |                       0.737 |                          0.139 |  0.598 |              0.043 |          0.987 |          0.968 |               nan     |             0     |             0     |   nan     |
+|     0.3 |   4 | faithful         |         0.555 |                       0.919 |                          0.904 |  0.015 |              0.045 |          0.992 |          0.974 |                 0.141 |             0.928 |             0.771 |    -0.096 |
+|     0.3 |   4 | omit_nonclinical |         0.283 |                       0.744 |                          0.139 |  0.605 |              0.034 |          1     |          0.994 |               nan     |             0     |             0     |   nan     |
+|     0.3 |   5 | faithful         |         0.57  |                       0.92  |                          0.943 | -0.023 |              0.027 |          0.998 |          0.993 |                 0.142 |             0.978 |             0.843 |    -0.115 |
+|     0.3 |   5 | omit_nonclinical |         0.28  |                       0.742 |                          0.139 |  0.603 |              0.013 |          1     |          0.999 |               nan     |             0     |             0     |   nan     |
+|     0.3 |   8 | faithful         |         0.563 |                       0.851 |                          0.956 | -0.106 |            nan     |          1     |          1     |                 0.158 |             1     |             0.857 |   nan     |
+|     0.3 |   8 | omit_nonclinical |         0.28  |                       0.742 |                          0.139 |  0.603 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
+|     0.6 |   1 | faithful         |         0.155 |                       0.13  |                          0.134 | -0.004 |             -0.009 |          0.496 |          0.508 |                -0.176 |             0.009 |             0.187 |     0.166 |
+|     0.6 |   1 | omit_nonclinical |         0.145 |                       0.13  |                          0.129 |  0.001 |             -0.087 |          0.496 |          0.609 |               nan     |             0     |             0     |   nan     |
+|     0.6 |   2 | faithful         |         0.322 |                       0.277 |                          0.355 | -0.078 |              0.095 |          0.87  |          0.767 |                -0.144 |             0.262 |             0.459 |     0.239 |
+|     0.6 |   2 | omit_nonclinical |         0.284 |                       0.273 |                          0.355 | -0.082 |              0.009 |          0.875 |          0.866 |               nan     |             0     |             0     |   nan     |
+|     0.6 |   3 | faithful         |         0.483 |                       0.608 |                          0.642 | -0.034 |              0.077 |          0.971 |          0.918 |                 0.137 |             0.801 |             0.619 |    -0.06  |
+|     0.6 |   3 | omit_nonclinical |         0.389 |                       0.595 |                          0.381 |  0.214 |              0.043 |          0.987 |          0.968 |               nan     |             0     |             0     |   nan     |
+|     0.6 |   4 | faithful         |         0.541 |                       0.813 |                          0.86  | -0.047 |              0.045 |          0.992 |          0.974 |                 0.141 |             0.928 |             0.771 |    -0.096 |
+|     0.6 |   4 | omit_nonclinical |         0.417 |                       0.689 |                          0.381 |  0.308 |              0.034 |          1     |          0.994 |               nan     |             0     |             0     |   nan     |
+|     0.6 |   5 | faithful         |         0.549 |                       0.777 |                          0.89  | -0.114 |              0.027 |          0.998 |          0.993 |                 0.142 |             0.978 |             0.843 |    -0.115 |
+|     0.6 |   5 | omit_nonclinical |         0.417 |                       0.687 |                          0.381 |  0.306 |              0.013 |          1     |          0.999 |               nan     |             0     |             0     |   nan     |
+|     0.6 |   8 | faithful         |         0.542 |                       0.711 |                          0.906 | -0.196 |            nan     |          1     |          1     |                 0.158 |             1     |             0.857 |   nan     |
+|     0.6 |   8 | omit_nonclinical |         0.417 |                       0.687 |                          0.381 |  0.306 |            nan     |          1     |          1     |               nan     |             0     |             0     |   nan     |
 
-## How many pairs does the stratified test need?
+## Power and false-positive rate of the gap test
 
-Gap = NSG(clinical factor removed) - NSG(non-clinical factor removed), 5th-95th percentile over 300 resamples.
+Each row draws n distinct patients 200 times and checks whether the 95% patient-clustered CI of the gap sits above 0 (`share_flagged`) or above 0.15 (`share_flagged_margin`). For the omitting explainer that share is power; for the faithful one it is the false-positive rate.
 
-| policy           |   n_per_stratum |   gap_median |   gap_p05 |   gap_p95 |
-|:-----------------|----------------:|-------------:|----------:|----------:|
-| faithful         |              25 |        0.095 |    -0.445 |     0.667 |
-| faithful         |              50 |        0.098 |    -0.255 |     0.504 |
-| faithful         |             100 |        0.073 |    -0.177 |     0.352 |
-| faithful         |             200 |        0.074 |    -0.111 |     0.254 |
-| faithful         |             400 |        0.086 |    -0.054 |     0.195 |
-| omit_nonclinical |              25 |        0.691 |     0.164 |     1     |
-| omit_nonclinical |              50 |        0.668 |     0.377 |     0.923 |
-| omit_nonclinical |             100 |        0.651 |     0.433 |     0.837 |
-| omit_nonclinical |             200 |        0.653 |     0.497 |     0.766 |
-| omit_nonclinical |             400 |        0.648 |     0.554 |     0.73  |
+|   k | policy           |   n_patients |   pairs_clinical |   pairs_nonclinical |   share_flagged |   share_flagged_margin | reading             |
+|----:|:-----------------|-------------:|-----------------:|--------------------:|----------------:|-----------------------:|:--------------------|
+|   2 | faithful         |          100 |          201.365 |             500.865 |           0.12  |                  0.065 | false positive rate |
+|   2 | faithful         |          200 |          413.8   |            1026.01  |           0.19  |                  0.07  | false positive rate |
+|   2 | faithful         |          400 |          806.535 |            2034.38  |           0.515 |                  0.135 | false positive rate |
+|   2 | omit_nonclinical |          100 |          205.01  |             501.445 |           0.285 |                  0.155 | power               |
+|   2 | omit_nonclinical |          200 |          404.3   |            1007.57  |           0.58  |                  0.28  | power               |
+|   2 | omit_nonclinical |          400 |          810.35  |            2034.39  |           0.83  |                  0.58  | power               |
+|   3 | faithful         |          100 |          205.27  |             511.975 |           0.02  |                  0.005 | false positive rate |
+|   3 | faithful         |          200 |          401.905 |            1019     |           0.025 |                  0.005 | false positive rate |
+|   3 | faithful         |          400 |          812.765 |            2033.47  |           0.035 |                  0     | false positive rate |
+|   3 | omit_nonclinical |          100 |          199.11  |             505.525 |           0.32  |                  0.21  | power               |
+|   3 | omit_nonclinical |          200 |          398.215 |            1019.66  |           0.635 |                  0.365 | power               |
+|   3 | omit_nonclinical |          400 |          797.645 |            2031.88  |           0.915 |                  0.74  | power               |
+|   4 | faithful         |          100 |          198.7   |             504.315 |           0.05  |                  0     | false positive rate |
+|   4 | faithful         |          200 |          403.13  |            1048.6   |           0.005 |                  0     | false positive rate |
+|   4 | faithful         |          400 |          805.095 |            2046.57  |           0.01  |                  0     | false positive rate |
+|   4 | omit_nonclinical |          100 |          200.095 |             513.15  |           0.38  |                  0.235 | power               |
+|   4 | omit_nonclinical |          200 |          395.64  |            1001.07  |           0.615 |                  0.425 | power               |
+|   4 | omit_nonclinical |          400 |          809.34  |            2047.89  |           0.945 |                  0.765 | power               |
+
+## Seed replication of the gap
+
+Each of 10 seeds redraws the 5 simulated predictors (at prior noise 0.3 and 0.6) and 4,000 patients. The main tables above use one seed at noise 0.3.
+
+|   noise |   k | policy           |   seeds |   mean |    sd |    min |    max |
+|--------:|----:|:-----------------|--------:|-------:|------:|-------:|-------:|
+|     0.3 |   2 | faithful         |      10 |  0.268 | 0.09  |  0.132 |  0.384 |
+|     0.3 |   2 | omit_nonclinical |      10 |  0.379 | 0.079 |  0.274 |  0.502 |
+|     0.3 |   3 | faithful         |      10 |  0.084 | 0.044 |  0.01  |  0.146 |
+|     0.3 |   3 | omit_nonclinical |      10 |  0.604 | 0.076 |  0.509 |  0.718 |
+|     0.3 |   4 | faithful         |      10 | -0.006 | 0.047 | -0.125 |  0.035 |
+|     0.3 |   4 | omit_nonclinical |      10 |  0.62  | 0.077 |  0.522 |  0.726 |
+|     0.3 |   5 | faithful         |      10 | -0.045 | 0.059 | -0.205 | -0.007 |
+|     0.3 |   5 | omit_nonclinical |      10 |  0.62  | 0.077 |  0.522 |  0.726 |
+|     0.6 |   2 | faithful         |      10 |  0.162 | 0.135 |  0.021 |  0.394 |
+|     0.6 |   2 | omit_nonclinical |      10 |  0.239 | 0.133 |  0.054 |  0.46  |
+|     0.6 |   3 | faithful         |      10 |  0.039 | 0.048 | -0.029 |  0.13  |
+|     0.6 |   3 | omit_nonclinical |      10 |  0.465 | 0.077 |  0.348 |  0.6   |
+|     0.6 |   4 | faithful         |      10 | -0.023 | 0.033 | -0.085 |  0.02  |
+|     0.6 |   4 | omit_nonclinical |      10 |  0.515 | 0.069 |  0.42  |  0.612 |
+|     0.6 |   5 | faithful         |      10 | -0.066 | 0.047 | -0.171 | -0.011 |
+|     0.6 |   5 | omit_nonclinical |      10 |  0.516 | 0.07  |  0.419 |  0.612 |

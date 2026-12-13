@@ -153,44 +153,96 @@ def run(out: Path, seed: int = 0, bias: float = 1.5, sweep=(0.0, 0.5, 1.0, 1.5, 
             erows.append({"policy": policy, **r})
     effect = pd.DataFrame(erows)
 
-    power = stratum_gap_spread(model, predictors, rng)
+    power = detection_rates(model, predictors, rng)
+    seeds = seed_spread()
     sens = sensitivity(model, pairs, rng)
 
     main.to_csv(out / "main.csv", index=False)
     power.to_csv(out / "power.csv", index=False)
+    seeds.to_csv(out / "seeds.csv", index=False)
     gaps.to_csv(out / "gap.csv", index=False)
     sens.to_csv(out / "sensitivity.csv", index=False)
     sweep_df.to_csv(out / "sweep.csv", index=False)
     effect.to_csv(out / "mention_vs_effect.csv", index=False)
-    return {"main": main, "sweep": sweep_df, "effect": effect, "power": power, "gap": gaps, "sens": sens}
+    return {"main": main, "sweep": sweep_df, "effect": effect, "power": power, "gap": gaps, "sens": sens,
+            "seeds": seeds}
 
 
-def stratum_gap_spread(model, predictors, rng, sizes=(25, 50, 100, 200, 400), reps: int = 300) -> pd.DataFrame:
-    """How many pairs per stratum does the stratified test need?
+MARGIN = 0.15
 
-    For each policy, repeatedly draw n clinical-intervention pairs and n
-    non-clinical-intervention pairs and compute the gap
-    NSG(clinical) - NSG(non-clinical). Reports the 5th-95th percentile of that gap.
-    When the intervals for the two policies stop overlapping, n pairs are enough to
-    tell an omitting explainer from a faithful one without knowing which is which.
+
+def detection_rates(model, predictors, rng, sizes=(100, 200, 400), ks=(2, 3, 4),
+                    reps: int = 200, n_boot: int = 300, pool: int = 20000) -> pd.DataFrame:
+    """Power and false-positive rate of the decision a real run would make.
+
+    A real study sees one model, not both explainers side by side, and calls an
+    omission when the 95% CI of the gap NSG(clinical) - NSG(non-clinical) sits above
+    0. So for each n (origin patients per stratum), draw n origins, take their pairs
+    in both strata, and record how often that CI excludes 0 from above. For the
+    omitting explainer this is power; for the faithful one it is the false-positive
+    rate, which at k = 2 shows the verbosity confound as a decision error.
+
+    Because a terse but faithful explainer still leaves a small positive gap, the
+    test against 0 gains false positives as n grows. `share_flagged_margin` uses
+    the stricter rule CI lower bound > MARGIN instead. The pool of origins is large
+    next to n, so repeated draws are close to independent samples.
     """
-    pairs = build_pairs(model, rng)
+    origins_all = sample(pool, rng)
+    c = balance(remove_present(origins_all, CLINICAL, "clinical_intervention", rng), model, rng)
+    n_ = balance(remove_present(origins_all, NONCLINICAL, "nonclinical_intervention", rng), model, rng)
     rows = []
-    for policy in POLICIES:
-        cw_c, cn_c, _ = score(pairs["clinical_intervention"], model, predictors, "self", policy)
-        cw_n, cn_n, _ = score(pairs["nonclinical_intervention"], model, predictors, "self", policy)
-        for n in sizes:
-            gaps = []
-            for _ in range(reps):
-                i = rng.integers(0, len(cw_c), n)
-                j = rng.integers(0, len(cw_n), n)
-                g = nsg_from_correct(cw_c[i], cn_c[i]) - nsg_from_correct(cw_n[j], cn_n[j])
-                if not np.isnan(g):
-                    gaps.append(g)
-            gaps = np.array(gaps)
-            rows.append({"policy": policy, "n_per_stratum": n, "gap_median": np.median(gaps),
-                         "gap_p05": np.quantile(gaps, 0.05), "gap_p95": np.quantile(gaps, 0.95)})
+    for k in ks:
+        for policy in POLICIES:
+            cw_c, cn_c, _ = score(c, model, predictors, "self", policy, k=k)
+            cw_n, cn_n, _ = score(n_, model, predictors, "self", policy, k=k)
+            kc, kn = np.array(origin_keys(c)), np.array(origin_keys(n_))
+            origins = np.array(sorted(set(kc) | set(kn)))
+            for n in sizes:
+                hits, hits_m, sizes_c, sizes_n = [], [], [], []
+                for _ in range(reps):
+                    pick = set(rng.choice(origins, n, replace=False))
+                    mc = np.array([x in pick for x in kc])
+                    mn = np.array([x in pick for x in kn])
+                    if not mc.any() or not mn.any():
+                        continue
+                    _, lo, _ = gap_ci_clustered(cw_c[mc], cn_c[mc], kc[mc], cw_n[mn], cn_n[mn], kn[mn],
+                                                rng, n_boot=n_boot)
+                    hits.append(lo > 0)
+                    hits_m.append(lo > MARGIN)
+                    sizes_c.append(mc.sum())
+                    sizes_n.append(mn.sum())
+                rows.append({"k": k, "policy": policy, "n_patients": n,
+                             "pairs_clinical": float(np.mean(sizes_c)), "pairs_nonclinical": float(np.mean(sizes_n)),
+                             "share_flagged": float(np.mean(hits)), "share_flagged_margin": float(np.mean(hits_m)),
+                             "reading": "power" if policy == "omit_nonclinical" else "false positive rate"})
     return pd.DataFrame(rows)
+
+
+def seed_spread(seeds=range(10), bias: float = 1.5, ks=(2, 3, 4, 5), noises=(0.3, 0.6),
+                n_predictors: int = 5) -> pd.DataFrame:
+    """Does the headline gap survive a different draw of predictors and patients?
+
+    The main run uses one seed, so its CIs are conditional on those 5 simulated
+    predictors. Here each seed redraws both, at two levels of predictor prior noise.
+    """
+    model = reference(bias)
+    rows = []
+    for seed in seeds:
+        rng = np.random.default_rng(1000 + seed)
+        origins = sample(4000, rng)
+        c = balance(remove_present(origins, CLINICAL, "clinical_intervention", rng), model, rng)
+        n_ = balance(remove_present(origins, NONCLINICAL, "nonclinical_intervention", rng), model, rng)
+        for noise in noises:
+            predictors = [Predictor.make(rng, noise) for _ in range(n_predictors)]
+            for k in ks:
+                for policy in POLICIES:
+                    cw_c, cn_c, _ = score(c, model, predictors, "self", policy, k=k)
+                    cw_n, cn_n, _ = score(n_, model, predictors, "self", policy, k=k)
+                    rows.append({"seed": seed, "noise": noise, "k": k, "policy": policy,
+                                 "gap": nsg_from_correct(cw_c, cn_c) - nsg_from_correct(cw_n, cn_n)})
+    df = pd.DataFrame(rows)
+    return (df.groupby(["noise", "k", "policy"]).gap
+            .agg(seeds="count", mean="mean", sd="std", min="min", max="max").reset_index())
 
 
 def sensitivity(model, pairs, rng, ks=(1, 2, 3, 4, 5, 8), noises=(0.1, 0.3, 0.6), n_predictors: int = 5) -> pd.DataFrame:
