@@ -35,7 +35,7 @@
 
 Every call is cached, so re-analysis is free. I have not priced the API calls against current price sheets yet. If they run over budget, the design scales down cleanly: use open-weight predictors only, 2 verbosity levels, or 400 origins instead of 600. At 200 pairs per stratum the simulation already separates the two explainers.
 
-## What I'd need next
+## Where I'd want outside input
 
 - A sanity check on predictor choice, and on whether the natural-neighbour baseline matches how Mayne et al. ran it.
 - Advice on mention grading, which both papers flag as the weak point of mention-based metrics.
