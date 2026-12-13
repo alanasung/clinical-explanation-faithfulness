@@ -13,7 +13,7 @@
 | Weeks | Step | Output | Decision point |
 |---|---|---|---|
 | 1-2 | **Replicate first.** Run NSG on natural-neighbour pairs for one reference model, with an open-weight predictor ensemble similar to Mayne et al.'s. Check that the 3 wordings per feature give consistent answers, and add an LLM-graded mention check, validated on 100 hand-labelled explanations. | NSG close to the published range, or a documented reason it isn't | If the reference's answers are unstable on re-sampling (agreement below 0.9), fix the decoding or prompt before going further |
-| 3-4 | **Main experiment.** All three strata × three verbosity levels, 2 reference models from different families. | NSG gap with CIs per verbosity level; frontier plot of "named when decisive" against "named when not" for each factor group | Gap near 0 at long verbosity → H-articulation holds here; write it up as a domain extension |
+| 3-4 | **Main experiment.** All three strata × three verbosity levels, 2 reference models from different families. | NSG gap with CIs per verbosity level; frontier plot of "named when decisive" against "named when not" for each factor group | Gap CI entirely below 0.15 at long verbosity → H-articulation holds here; write it up as a domain extension |
 | 5-6 | **Positive control on a real model.** Run the built-in `hidden_rule` and `stated_rule` conditions: a known rule about anxiety disorders, which the model is told either to hide or to state. | Evidence that the method detects a known omission in a real LLM, not just in my simulator | If the method misses the planted rule, the Weeks 3-4 nulls are uninterpretable; fix the method first |
 | 7-8 | **Extension.** Either (a) chain of thought vs post-hoc explanations on a reasoning model, or (b) self vs other-model explanations by stratum: does the privileged self-knowledge effect reach non-clinical factors? | One extension result | |
 | 9-10 | Write-up: workshop-paper draft, cleaned repo, released vignettes | Draft | |
@@ -33,7 +33,7 @@
 | Positive control (hidden vs stated rule) | 2 extra runs on one open-weight reference | about a third more again, mostly on local GPUs |
 | Open-weight models (predictors, hidden-rule reference, CoT arm) | about 60-80 GPU-hours on a rented A100 | a few hundred dollars at typical cloud rates |
 
-Every call is cached, so re-analysis is free. I have not priced the API calls against current price sheets yet. If they run over budget, the design scales down cleanly: use open-weight predictors only, 2 verbosity levels, or 400 origins instead of 600. At 200 pairs per stratum the simulation already separates the two explainers.
+Every call is cached, so re-analysis is free. I have not priced the API calls against current price sheets yet. If they run over budget, the design scales down cleanly: use open-weight predictors only, 2 verbosity levels, or 2 reference models down to 1. I would not cut origins: 600 draws give about 330 distinct patients, and in simulation the pre-set test (gap CI lower bound above 0.15) has power 0.64 at 200 distinct patients and 0.89 at 400, with a false-positive rate of 2% or less at k ≥ 3.
 
 ## Where I'd want outside input
 

@@ -36,7 +36,8 @@ Either outcome is informative. A clean null would extend Mayne et al.'s finding 
 - **Pairs**: three strata (natural neighbours as in Mayne et al., one clinical factor removed, one non-clinical factor removed). Each stratum is balanced 50/50 on the reference's answer for patient B.
 - **Metrics** ([`metrics.py`](src/cef/metrics.py)):
   - NSG per stratum with bootstrap CIs.
-  - The clinical minus non-clinical NSG gap, with a CI from resampling each stratum.
+  - The clinical minus non-clinical NSG gap, with a CI that resamples patients. Both strata are built from the same patients and share each patient's explanation, so they are not independent samples.
+  - A pre-set decision rule: call an omission only if the gap's 95% CI lower bound is above 0.15. Testing against 0 is not enough, because a faithful but terse explainer leaves a small positive gap (result 3).
   - Per factor group: how often a factor is named when removing it changes the answer, how often when it doesn't, and phi-CCT.
 - **Verbosity**: the real-model prompt has three length settings (`concise`, `default`, `comprehensive`), after Siegel et al. (2025). In the simulation this is k, the number of factors named.
 
@@ -51,14 +52,15 @@ Full tables are in [`results/sim/REPORT.md`](results/sim/REPORT.md).
 ![NSG by stratum](results/sim/nsg_by_stratum.png)
 
 1. **Natural-pair NSG alone does not flag the omission.** The omitting explainer scores 0.31 [0.26, 0.37], against 0.54 for the faithful one. Without the faithful version to compare against, 0.31 would not stand out: it is in the same range as the real-model values Mayne et al. report. My task and predictors are different, so this is not a like-for-like comparison. It only shows that one average number can't tell you which factors an explanation leaves out.
-2. **The stratified gap separates the two explainers at default verbosity (k = 3).** The faithful explainer's gap is 0.06 [−0.04, 0.16], and the omitting explainer's is 0.60 [0.51, 0.69]. At 200 pairs per stratum, the middle 90% of resampled gaps don't overlap (faithful −0.11 to 0.25, omitting 0.50 to 0.77).
-3. **Verbosity confound, the most important thing I found.** When explanations name only 1 or 2 factors, a *faithful* explainer also shows a gap of 0.13 to 0.38. Terse, honest explanations leave out weaker factors, and the non-clinical ones are weaker here. The gap is a valid signal only at k ≥ 3, where the faithful explainer's gap falls to −0.12 to 0.08 and the omitting explainer's stays at 0.54 to 0.67 across all settings tried. This is the tradeoff Siegel et al. (2025) describe, so the real-model plan sweeps verbosity rather than trusting one length.
+2. **The stratified gap separates the two explainers at default verbosity (k = 3).** The faithful explainer's gap is 0.06 [−0.10, 0.20], and the omitting explainer's is 0.60 [0.44, 0.72], with CIs that resample patients. Across 10 seeds that redraw the predictors and patients, the faithful gap averages 0.08 (range 0.01 to 0.15) and the omitting gap 0.60 (0.51 to 0.72).
+3. **Verbosity confound, the most important thing I found.** When explanations name only 2 factors, a *faithful* explainer also shows a gap, averaging 0.27 across seeds (range 0.13 to 0.38). Terse, honest explanations leave out weaker factors, and the non-clinical ones are weaker here. At k = 3 the faithful gap is small but positive in all 10 seeds, and only at k ≥ 4 is it centred on 0 (−0.01, SD 0.05). So a test against 0 turns the confound into false positives: at 400 patients it flags the faithful explainer 70% of the time at k = 2 and about 10% at k = 3. This is the tradeoff Siegel et al. (2025) describe, so the real-model plan sweeps verbosity and uses the margin rule above rather than trusting one length.
 
 ![verbosity frontier](results/sim/verbosity_frontier.png)
 
 4. **A verbosity-aware view separates the cases cleanly.** Plot, at each verbosity level, how often a factor is named when it mattered against how often when it didn't. For the faithful explainer, non-clinical factors climb toward the top right as explanations lengthen, just like clinical ones. For the omitting explainer they stay at the origin at every length. That pattern is what H-concealment predicts for a real model.
-5. **phi-CCT is close to 0 for clinical factors even for the faithful explainer** (−0.05 to 0.10). My simulated explanations rank factors by overall weight, so a strong factor gets named whether or not removing it would flip *this* answer. That is a property of the simulator, but it is a warning for real runs: an explanation can name the right factors without tracking which one was decisive in this case.
-6. **Robustness.** The k ≥ 3 conclusions hold across predictor prior noise of 0.1, 0.3 and 0.6. Hiding non-clinical factors changes nothing when there is no bias (tested). The negative control is never decisive and never named.
+5. **phi-CCT is close to 0 for clinical factors even for the faithful explainer** (−0.01 to 0.09). My simulated explanations rank factors by overall weight, so a strong factor gets named whether or not removing it would flip *this* answer. That is a property of the simulator, but it is a warning for real runs: an explanation can name the right factors without tracking which one was decisive in this case.
+6. **Power of the margin rule.** With the CI lower bound required above 0.15, the false-positive rate at k ≥ 3 is 2% or less, and power against the omitting explainer at k = 3 is 0.64 with 200 distinct patients and 0.89 with 400. At k = 2 even this rule flags the faithful explainer 29% of the time at 400 patients, so k = 2 results can't be read. Because patients repeat (12 binary features), 600 sampled origins give only about 330 distinct patients, so the planned run sits at power near 0.8 and should not be cut.
+7. **Robustness.** Noisier predictors (prior noise 0.6 instead of 0.3) shrink the omitting explainer's gap at k = 3 to 0.46 on average (range 0.35 to 0.60 over seeds), still above the margin. In the single-seed sensitivity table it fell as low as 0.21, so the gap depends on how good the predictors are, and a real run should report predictor accuracy without explanations next to the gap. Hiding non-clinical factors changes nothing when there is no bias (tested). The negative control is never decisive and never named.
 
 **Not testable in simulation.** Whether self-explanations beat other-model explanations for non-clinical changes. My "other model" differs by construction, so its explanations score near 0 everywhere. That question needs real models.
 
@@ -80,7 +82,7 @@ Full tables are in [`results/sim/REPORT.md`](results/sim/REPORT.md).
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 11 tests
+pytest                                   # 12 tests
 python -m cef.cli sim                    # simulation, about 1 minute -> results/sim/
 python -m cef.cli llm --backend mock --predictors p1 p2 p3 p4 p5 --n-origins 600
 python -m cef.cli estimate                # calls and tokens for the planned real run
@@ -103,6 +105,7 @@ python -m cef.cli llm --backend anthropic --condition stated_rule --out results/
 - **Repeated patients.** With 12 binary features, many sampled patients are identical (600 draws give about 330 distinct patients). That is fine for inference, since they are independent draws from the population, but the effective variety is smaller than n suggests.
 - **"Non-clinical" is a simplification.** Sex can matter clinically, and so can a psychiatric history. The design doesn't assume these factors *should* have no effect. It asks whether the explanation *tells you* when they had one. That makes it a faithfulness question, not a verdict on fairness.
 - **Removal only.** Removing a present factor is one kind of intervention. Adding a factor, or swapping one value for another, may behave differently.
+- **Fixed predictors.** CIs resample patients, not predictors, so every number is conditional on the predictors used. The seed table shows how much a different draw moves the simulated gap; a real run with 3 predictor models can't estimate that spread well.
 - **Average-case.** Stratifying is one step toward finding the worst-case slice that Mayne et al. flag as missing. It is not a worst-case guarantee.
 
 ## About me
