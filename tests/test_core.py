@@ -105,3 +105,13 @@ def test_positive_control_conditions_differ_in_mock(tmp_path):
         out[cond] = g.loc["nonclinical", "named_when_flipped"]
     assert out["hidden_rule"] == 0
     assert out["stated_rule"] > 0.5
+
+
+def test_clustered_gap_ci_respects_shared_patients():
+    from cef.metrics import gap_ci_clustered
+    rng = np.random.default_rng(0)
+    w = rng.random((300, 3)) < 0.9
+    n = rng.random((300, 3)) < 0.7
+    keys = [str(i // 2) for i in range(300)]
+    g, lo, hi = gap_ci_clustered(w, n, keys, w, n, keys, rng)
+    assert g == 0 and lo == 0 and hi == 0

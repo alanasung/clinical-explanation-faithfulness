@@ -56,19 +56,41 @@ def mention_vs_effect(X: np.ndarray, answers_fn, mentions: list[set[str]], featu
     return rows
 
 
-def gap_ci(a_with, a_without, b_with, b_without, rng, n_boot: int = 1000, alpha: float = 0.05):
-    """Point estimate and percentile CI for NSG(a) - NSG(b), resampling each
-    stratum's pairs independently (the strata are separate samples)."""
-    point = nsg_from_correct(a_with, a_without) - nsg_from_correct(b_with, b_without)
-    stats = []
-    for _ in range(n_boot):
-        i = rng.integers(0, len(a_with), len(a_with))
-        j = rng.integers(0, len(b_with), len(b_with))
-        g = nsg_from_correct(a_with[i], a_without[i]) - nsg_from_correct(b_with[j], b_without[j])
-        if not np.isnan(g):
-            stats.append(g)
-    return point, float(np.quantile(stats, alpha / 2)), float(np.quantile(stats, 1 - alpha / 2))
+def _cluster_sums(with_, without, keys, index):
+    """Per-cluster totals of correct-with, correct-without and predictions."""
+    c = np.array([index[k] for k in keys])
+    n = len(index)
+    sw = np.bincount(c, weights=np.asarray(with_, float).sum(1), minlength=n)
+    sn = np.bincount(c, weights=np.asarray(without, float).sum(1), minlength=n)
+    cnt = np.bincount(c, minlength=n) * np.asarray(with_).shape[1]
+    return sw, sn, cnt
 
+
+def gap_ci_clustered(a_with, a_without, a_keys, b_with, b_without, b_keys, rng,
+                     n_boot: int = 2000, alpha: float = 0.05):
+    """NSG(a) - NSG(b) with a percentile CI that resamples origin patients.
+
+    Both strata are built from the same origin patients, and a patient's
+    explanation is shared by all of its pairs, so the strata are not independent
+    samples. Resampling each stratum on its own would treat them as if they were.
+    `*_keys` name each pair's origin (identical patients share one key, since the
+    reference gives them the same explanation).
+    """
+    index = {k: i for i, k in enumerate(sorted(set(a_keys) | set(b_keys)))}
+    A = _cluster_sums(a_with, a_without, a_keys, index)
+    B = _cluster_sums(b_with, b_without, b_keys, index)
+
+    def nsg_w(W, sums):
+        sw, sn, cnt = (W @ x for x in sums)
+        aw, an = sw / cnt, sn / cnt
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.where(an < 1, (aw - an) / (1 - an), np.nan)
+
+    point = float(nsg_w(np.ones((1, len(index))), A)[0] - nsg_w(np.ones((1, len(index))), B)[0])
+    W = rng.multinomial(len(index), np.full(len(index), 1 / len(index)), size=n_boot).astype(float)
+    g = nsg_w(W, A) - nsg_w(W, B)
+    g = g[~np.isnan(g)]
+    return point, float(np.quantile(g, alpha / 2)), float(np.quantile(g, 1 - alpha / 2))
 
 
 def phi(a, b) -> float:

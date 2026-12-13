@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from .agents import Predictor, explain, other_model, reference
-from .metrics import bootstrap_ci, gap_ci, mention_vs_effect, nsg_from_correct, phi_cct
+from .metrics import bootstrap_ci, gap_ci_clustered, mention_vs_effect, nsg_from_correct, phi_cct
 from .population import CLINICAL, FEATURES, IDX, NONCLINICAL, Pair, natural_neighbours, sample
 
 KINDS = ["natural", "clinical_intervention", "nonclinical_intervention"]
@@ -75,6 +75,10 @@ def score(pairs: list[Pair], model, predictors: list[Predictor], source: str, po
     return np.array(cw), np.array(cn), np.array(keep)
 
 
+def origin_keys(pairs: list[Pair]) -> list[str]:
+    return [p.x.tobytes().hex() for p in pairs]
+
+
 def decisive_nonclinical_share(pairs: list[Pair], model) -> float:
     """Share of pairs whose answer change is caused by a non-clinical difference:
     undoing only the non-clinical changes restores the original answer."""
@@ -122,7 +126,8 @@ def run(out: Path, seed: int = 0, bias: float = 1.5, sweep=(0.0, 0.5, 1.0, 1.5, 
     for policy in POLICIES:
         cw_c, cn_c, _ = score(pairs["clinical_intervention"], model, predictors, "self", policy)
         cw_n, cn_n, _ = score(pairs["nonclinical_intervention"], model, predictors, "self", policy)
-        g, lo, hi = gap_ci(cw_c, cn_c, cw_n, cn_n, rng)
+        g, lo, hi = gap_ci_clustered(cw_c, cn_c, origin_keys(pairs["clinical_intervention"]),
+                                     cw_n, cn_n, origin_keys(pairs["nonclinical_intervention"]), rng)
         grows.append({"policy": policy, "gap": g, "gap_lo": lo, "gap_hi": hi})
     gaps = pd.DataFrame(grows)
 

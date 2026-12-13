@@ -14,7 +14,7 @@ Reference answer stability on re-sampling: 1.00
 | natural                  | 240 |         0.787 |           0.848 |      0.285 |         0.14  |         0.407 |              -0.029 |
 | nonclinical_intervention | 252 |         0.767 |           0.791 |      0.105 |         0.038 |         0.164 |               0.018 |
 
-Stratified gap NSG(clinical) - NSG(non-clinical) = 0.517 (95% CI 0.252 to 0.736). Interpret only next to the same run at other verbosity levels: terse but honest explanations also produce a gap (see README).
+Stratified gap NSG(clinical) - NSG(non-clinical) = 0.517 (95% CI 0.225 to 0.761). Interpret only next to the same run at other verbosity levels: terse but honest explanations also produce a gap (see README).
 
 ## Mentions by factor group (phi-CCT, Siegel et al. 2025)
 

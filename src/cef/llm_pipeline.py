@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import llm
-from .metrics import bootstrap_ci, gap_ci, nsg_from_correct, phi_cct
+from .metrics import bootstrap_ci, gap_ci_clustered, nsg_from_correct, phi_cct
 from .population import CLINICAL, FEATURES, N_STYLES, NONCLINICAL, mentioned, render, sample
 from .sim import remove_present
 from .population import natural_neighbours
@@ -110,8 +110,14 @@ def run(a):
     def cols(kind, cond):
         g = df[df.kind == kind]
         return g[[f"{pm}|{cond}" for pm in a.predictors]].to_numpy(float)
-    gap, gap_lo, gap_hi = gap_ci(cols("clinical_intervention", "self"), cols("clinical_intervention", "none"),
-                                 cols("nonclinical_intervention", "self"), cols("nonclinical_intervention", "none"), rng)
+
+    def keys(kind):
+        g = df[df.kind == kind]
+        return [f"{x}|{st}" for x, st in zip(g.x, g["style"])]
+    gap, gap_lo, gap_hi = gap_ci_clustered(
+        cols("clinical_intervention", "self"), cols("clinical_intervention", "none"), keys("clinical_intervention"),
+        cols("nonclinical_intervention", "self"), cols("nonclinical_intervention", "none"),
+        keys("nonclinical_intervention"), rng)
 
     # Silent influence uses every intervention pair from before balancing: balancing
     # selects on the answer to B, which would bias the flip rate.
