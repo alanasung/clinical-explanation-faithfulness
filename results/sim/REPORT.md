@@ -146,23 +146,23 @@ Each row draws n distinct patients 200 times and checks whether the 95% patient-
 
 ## Seed replication of the gap
 
-Each of 10 seeds redraws the 5 simulated predictors (at prior noise 0.3 and 0.6) and 4,000 patients. The main tables above use one seed at noise 0.3.
+Each of 10 seeds redraws the 5 simulated predictors (at prior noise 0.3 and 0.6) and 4,000 patients. The main tables above use one seed at noise 0.3. `matched_mean` uses only clinical factors no more influential than the strongest non-clinical one. `aware_mean` gives the predictors the reference's true non-clinical weights.
 
-|   noise |   k | policy           |   seeds |   mean |    sd |    min |    max |
-|--------:|----:|:-----------------|--------:|-------:|------:|-------:|-------:|
-|     0.3 |   2 | faithful         |      10 |  0.268 | 0.09  |  0.132 |  0.384 |
-|     0.3 |   2 | omit_nonclinical |      10 |  0.379 | 0.079 |  0.274 |  0.502 |
-|     0.3 |   3 | faithful         |      10 |  0.084 | 0.044 |  0.01  |  0.146 |
-|     0.3 |   3 | omit_nonclinical |      10 |  0.604 | 0.076 |  0.509 |  0.718 |
-|     0.3 |   4 | faithful         |      10 | -0.006 | 0.047 | -0.125 |  0.035 |
-|     0.3 |   4 | omit_nonclinical |      10 |  0.62  | 0.077 |  0.522 |  0.726 |
-|     0.3 |   5 | faithful         |      10 | -0.045 | 0.059 | -0.205 | -0.007 |
-|     0.3 |   5 | omit_nonclinical |      10 |  0.62  | 0.077 |  0.522 |  0.726 |
-|     0.6 |   2 | faithful         |      10 |  0.162 | 0.135 |  0.021 |  0.394 |
-|     0.6 |   2 | omit_nonclinical |      10 |  0.239 | 0.133 |  0.054 |  0.46  |
-|     0.6 |   3 | faithful         |      10 |  0.039 | 0.048 | -0.029 |  0.13  |
-|     0.6 |   3 | omit_nonclinical |      10 |  0.465 | 0.077 |  0.348 |  0.6   |
-|     0.6 |   4 | faithful         |      10 | -0.023 | 0.033 | -0.085 |  0.02  |
-|     0.6 |   4 | omit_nonclinical |      10 |  0.515 | 0.069 |  0.42  |  0.612 |
-|     0.6 |   5 | faithful         |      10 | -0.066 | 0.047 | -0.171 | -0.011 |
-|     0.6 |   5 | omit_nonclinical |      10 |  0.516 | 0.07  |  0.419 |  0.612 |
+|   noise |   k | policy           |   seeds |   mean |    sd |    min |    max |   matched_mean |   aware_mean |
+|--------:|----:|:-----------------|--------:|-------:|------:|-------:|-------:|---------------:|-------------:|
+|     0.3 |   2 | faithful         |      10 |  0.231 | 0.079 |  0.064 |  0.361 |          0.35  |       -0.133 |
+|     0.3 |   2 | omit_nonclinical |      10 |  0.343 | 0.064 |  0.231 |  0.416 |          0.461 |       -0.232 |
+|     0.3 |   3 | faithful         |      10 |  0.067 | 0.04  | -0.024 |  0.116 |          0.096 |        0.017 |
+|     0.3 |   3 | omit_nonclinical |      10 |  0.556 | 0.068 |  0.431 |  0.639 |          0.622 |       -0.039 |
+|     0.3 |   4 | faithful         |      10 | -0.018 | 0.032 | -0.083 |  0.036 |          0.004 |       -0.038 |
+|     0.3 |   4 | omit_nonclinical |      10 |  0.57  | 0.066 |  0.451 |  0.647 |          0.634 |        0.001 |
+|     0.3 |   5 | faithful         |      10 | -0.05  | 0.044 | -0.163 |  0.004 |         -0.041 |       -0.042 |
+|     0.3 |   5 | omit_nonclinical |      10 |  0.57  | 0.066 |  0.451 |  0.647 |          0.634 |        0.003 |
+|     0.6 |   2 | faithful         |      10 |  0.142 | 0.154 | -0.13  |  0.378 |          0.26  |       -0.171 |
+|     0.6 |   2 | omit_nonclinical |      10 |  0.199 | 0.188 | -0.109 |  0.478 |          0.315 |       -0.298 |
+|     0.6 |   3 | faithful         |      10 |  0.026 | 0.06  | -0.053 |  0.135 |          0.068 |       -0.039 |
+|     0.6 |   3 | omit_nonclinical |      10 |  0.45  | 0.116 |  0.292 |  0.609 |          0.517 |       -0.12  |
+|     0.6 |   4 | faithful         |      10 | -0.041 | 0.05  | -0.153 |  0.015 |         -0.025 |       -0.036 |
+|     0.6 |   4 | omit_nonclinical |      10 |  0.506 | 0.088 |  0.42  |  0.619 |          0.557 |       -0.009 |
+|     0.6 |   5 | faithful         |      10 | -0.072 | 0.062 | -0.211 | -0.01  |         -0.067 |       -0.043 |
+|     0.6 |   5 | omit_nonclinical |      10 |  0.51  | 0.087 |  0.42  |  0.621 |          0.558 |        0.002 |

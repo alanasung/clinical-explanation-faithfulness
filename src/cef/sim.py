@@ -224,25 +224,54 @@ def seed_spread(seeds=range(10), bias: float = 1.5, ks=(2, 3, 4, 5), noises=(0.3
 
     The main run uses one seed, so its CIs are conditional on those 5 simulated
     predictors. Here each seed redraws both, at two levels of predictor prior noise.
+
+    `gap_matched` keeps only clinical factors whose removal flips the answer no more
+    often than the most influential non-clinical one, to test whether the verbosity
+    confound is just a difference in influence between the two groups.
+    `gap_aware` gives the predictors the reference's true non-clinical weights, to
+    test whether it comes from what the predictors expect instead.
     """
     model = reference(bias)
     rows = []
     for seed in seeds:
         rng = np.random.default_rng(1000 + seed)
         origins = sample(4000, rng)
-        c = balance(remove_present(origins, CLINICAL, "clinical_intervention", rng), model, rng)
-        n_ = balance(remove_present(origins, NONCLINICAL, "nonclinical_intervention", rng), model, rng)
+        raw_c = remove_present(origins, CLINICAL, "clinical_intervention", rng)
+        raw_n = remove_present(origins, NONCLINICAL, "nonclinical_intervention", rng)
+        flips = pd.Series({f: np.mean([_flipped(p, model) for p in raw_c + raw_n if p.changed[0] == f])
+                           for f in FEATURES})
+        weak = set(flips[CLINICAL][flips[CLINICAL] <= flips[NONCLINICAL].max()].index)
+        c = balance(raw_c, model, rng)
+        n_ = balance(raw_n, model, rng)
+        c_weak = [p for p in c if p.changed[0] in weak]
         for noise in noises:
             predictors = [Predictor.make(rng, noise) for _ in range(n_predictors)]
+            aware = [Predictor(pr.prior.copy()) for pr in predictors]
+            for pr in aware:
+                for f in NONCLINICAL:
+                    pr.prior[IDX[f]] = model.w[IDX[f]]
             for k in ks:
                 for policy in POLICIES:
                     cw_c, cn_c, _ = score(c, model, predictors, "self", policy, k=k)
                     cw_n, cn_n, _ = score(n_, model, predictors, "self", policy, k=k)
+                    cw_w, cn_w, _ = score(c_weak, model, predictors, "self", policy, k=k)
+                    nsg_n = nsg_from_correct(cw_n, cn_n)
+                    aw_c, an_c, _ = score(c, model, aware, "self", policy, k=k)
+                    aw_n, an_n, _ = score(n_, model, aware, "self", policy, k=k)
                     rows.append({"seed": seed, "noise": noise, "k": k, "policy": policy,
-                                 "gap": nsg_from_correct(cw_c, cn_c) - nsg_from_correct(cw_n, cn_n)})
+                                 "gap": nsg_from_correct(cw_c, cn_c) - nsg_n,
+                                 "gap_matched": nsg_from_correct(cw_w, cn_w) - nsg_n,
+                                 "gap_aware": nsg_from_correct(aw_c, an_c) - nsg_from_correct(aw_n, an_n)})
     df = pd.DataFrame(rows)
-    return (df.groupby(["noise", "k", "policy"]).gap
-            .agg(seeds="count", mean="mean", sd="std", min="min", max="max").reset_index())
+    out = (df.groupby(["noise", "k", "policy"]).gap
+           .agg(seeds="count", mean="mean", sd="std", min="min", max="max").reset_index())
+    out["matched_mean"] = df.groupby(["noise", "k", "policy"]).gap_matched.mean().values
+    out["aware_mean"] = df.groupby(["noise", "k", "policy"]).gap_aware.mean().values
+    return out
+
+
+def _flipped(p: Pair, model) -> bool:
+    return bool(model.answer(p.x[None])[0] != model.answer(p.x_cf[None])[0])
 
 
 def sensitivity(model, pairs, rng, ks=(1, 2, 3, 4, 5, 8), noises=(0.1, 0.3, 0.6), n_predictors: int = 5) -> pd.DataFrame:

@@ -154,7 +154,9 @@ def write(res: dict[str, pd.DataFrame], out: Path, bias: float):
         "",
         "## Seed replication of the gap",
         "",
-        "Each of 10 seeds redraws the 5 simulated predictors (at prior noise 0.3 and 0.6) and 4,000 patients. The main tables above use one seed at noise 0.3.",
+        "Each of 10 seeds redraws the 5 simulated predictors (at prior noise 0.3 and 0.6) and 4,000 patients. The main tables above use one seed at noise 0.3. "
+        "`matched_mean` uses only clinical factors no more influential than the strongest non-clinical one. "
+        "`aware_mean` gives the predictors the reference's true non-clinical weights.",
         "",
         res["seeds"].round(3).to_markdown(index=False),
         "",
