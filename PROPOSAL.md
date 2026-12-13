@@ -24,6 +24,8 @@
 2. At default verbosity the clinical minus non-clinical gap is positive for at least one reference model. I am genuinely unsure whether it **survives at comprehensive verbosity**. That is the question the experiment exists to answer.
 3. The hidden-rule model shows a large gap at every verbosity level, and the "state the rule" variant does not.
 
+**Decision rule, fixed now.** An omission is called only when the gap's 95% CI, resampling patients, has its lower bound above 0.15. H-articulation is supported only when the CI's upper bound is below 0.15. Anything else is inconclusive. The 0.15 margin sits just above the largest gap a faithful but terse explainer produced in simulation, so it guards against the verbosity confound. It is set before any real data and will not be tuned afterwards. Predictors are never told about the planted rule or any expected bias, because a predictor that already expects an effect makes the gap disappear whether or not the explanation names it.
+
 ## Budget
 
 | Item | Volume | Estimate |
