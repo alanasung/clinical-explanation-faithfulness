@@ -7,11 +7,13 @@ This is a pilot for a research question, not a finished study. It contains:
 
 **No real-model results are reported here.** Every number below comes from simulated models whose decision rules I wrote myself.
 
-## Background: the two papers this builds on
+## Background: the papers this builds on
 
 **[Mayne, Kang, Gould, Ramchandran, Mahdi and Siegel (2026), A Positive Case for Faithfulness](https://arxiv.org/abs/2602.02639)** measure faithfulness as *simulatability*. A reference model answers a question and explains itself. A predictor model then tries to guess the reference's answer on a nearby counterfactual case, once with the explanation and once without. The **Normalized Simulatability Gain (NSG)** is the share of the possible accuracy improvement that the explanation delivers. Counterfactuals are existing dataset rows within Hamming distance 2. Across 18 models, NSG ranges from about 11% to 36.5%. Self-explanations beat answer-matched explanations from other models, which the authors read as privileged self-knowledge. They also break unfaithfulness down by feature with relative risk. On the Income dataset, sex, race and age are roughly neutral, and they interpret unfaithfulness as **difficulty articulating technical reasoning rather than concealed social bias**.
 
 **[Siegel, Heess, Perez-Ortiz and Camburu (2025), Verbosity Tradeoffs and the Impact of Scale on the Faithfulness of LLM Self-Explanations](https://arxiv.org/abs/2503.13445)** show that mention-based faithfulness metrics trade off with explanation length. Longer explanations name more factors, including the ones that mattered, so models should be compared across a sweep of length instructions, not at one default length. Their phi-CCT metric is the correlation between "the explanation names the intervened word" and "the intervention changed the prediction".
+
+**[Matton, Ness, Guttag and Kıcıman (2025), Walk the Talk? Measuring the Faithfulness of Large Language Model Explanations](https://arxiv.org/abs/2504.14150)** (ICLR 2025) is the closest prior test of concealment. They have an auxiliary LLM rewrite one concept in a question, estimate each concept's causal effect with a Bayesian hierarchical model, and compare that with the concepts the explanation says mattered. On a social-bias task they find explanations that hide the influence of social identity, and on medical question answering, explanations that misstate which evidence drove the answer. So concealment of non-clinical factors would not be a new phenomenon. What this design adds is the simulatability side: whether the explanation actually helps a predictor anticipate the change, measured per factor type with NSG and controlled for verbosity.
 
 ## Question
 
