@@ -35,7 +35,7 @@
 | Positive control (hidden vs stated rule) | 2 extra runs on one open-weight reference | about a third more again, mostly on local GPUs |
 | Open-weight models (predictors, hidden-rule reference, CoT arm) | about 60-80 GPU-hours on a rented A100 | a few hundred dollars at typical cloud rates |
 
-Every call is cached, so re-analysis is free. I have not priced the API calls against current price sheets yet. If they run over budget, the design scales down cleanly: use open-weight predictors only, 2 verbosity levels, or 2 reference models down to 1. I would not cut origins: 600 draws give about 330 distinct patients, and in simulation the pre-set test (gap CI lower bound above 0.15) has power 0.64 at 200 distinct patients and 0.89 at 400, with a false-positive rate of 2% or less at k ≥ 3.
+Every call is cached, so re-analysis is free. I have not priced the API calls against current price sheets yet. If they run over budget, the design scales down cleanly: use open-weight predictors only, 2 verbosity levels, or 2 reference models down to 1. I would not cut origins: 600 draws give about 330 distinct patients, and in simulation the pre-set test (gap CI lower bound above 0.15) has power 0.53 at 200 distinct patients and 0.84 at 400, with a false-positive rate of 4% or less at k ≥ 3. If the budget allows, about 1,000 origins would be safer.
 
 ## Where I'd want outside input
 
