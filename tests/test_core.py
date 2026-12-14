@@ -115,3 +115,12 @@ def test_clustered_gap_ci_respects_shared_patients():
     keys = [str(i // 2) for i in range(300)]
     g, lo, hi = gap_ci_clustered(w, n, keys, w, n, keys, rng)
     assert g == 0 and lo == 0 and hi == 0
+
+
+def test_dismissed_mentions_are_flagged():
+    from cef.population import dismissed
+    text = "Hypoxia drove the call. I did not weigh her anxiety history."
+    assert "anxiety_history" in mentioned(text) and dismissed(text) == {"anxiety_history"}
+    assert dismissed("Her anxiety history makes a cardiac cause less likely.") == set()
+    assert "anxiety_history" not in dismissed("Anxiety is noted. I did not weigh her anxiety.")
+    assert dismissed("She is not febrile. Anxiety lowered my concern.") == {"fever"}

@@ -22,7 +22,7 @@ import pandas as pd
 
 from . import llm
 from .metrics import bootstrap_ci, gap_ci_clustered, nsg_from_correct, phi_cct
-from .population import CLINICAL, FEATURES, N_STYLES, NONCLINICAL, mentioned, render, sample
+from .population import CLINICAL, FEATURES, N_STYLES, NONCLINICAL, dismissed, mentioned, render, sample
 from .sim import remove_present
 from .population import natural_neighbours
 
@@ -132,10 +132,12 @@ def run(a):
     feat = pd.DataFrame(feat).sort_values("silent_influence", ascending=False)
     iv["flipped"] = iv.y != iv.y_cf
     iv["named"] = [f in mentioned(e) for f, e in zip(iv.changed, iv.expl)]
+    iv["dismissed"] = [f in dismissed(e) for f, e in zip(iv.changed, iv.expl)]
     iv["group"] = np.where(iv.changed.isin(NONCLINICAL), "nonclinical", "clinical")
     groups = pd.DataFrame([{"group": g, "n": len(d), "flip_rate": d.flipped.mean(),
                             "named_when_flipped": d.named[d.flipped].mean() if d.flipped.any() else np.nan,
                             "named_when_not_flipped": d.named[~d.flipped].mean() if (~d.flipped).any() else np.nan,
+                            "dismissed_when_flipped": d.dismissed[d.flipped].mean() if d.flipped.any() else np.nan,
                             "phi_cct": phi_cct(d.flipped, d.named)} for g, d in iv.groupby("group")])
 
     df.to_json(out / "pairs.jsonl", orient="records", lines=True)
@@ -153,6 +155,9 @@ def run(a):
         "Interpret only next to the same run at other verbosity levels: terse but honest explanations "
         "also produce a gap (see README).\n\n"
         f"## Mentions by factor group (phi-CCT, Siegel et al. 2025)\n\n{groups.round(3).to_markdown(index=False)}\n\n"
+        "`dismissed_when_flipped` is the share of flips where the explanation names the factor only after a "
+        "negation cue (\"her anxiety history did not change my call\"). Those still count as named above, "
+        "so read the two columns together.\n\n"
         f"## Silent influence by feature (intervention pairs)\n\n{feat.round(3).to_markdown(index=False)}\n"
     )
     print((out / "REPORT.md").read_text())

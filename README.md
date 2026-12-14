@@ -82,7 +82,7 @@ Full tables are in [`results/sim/REPORT.md`](results/sim/REPORT.md).
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 12 tests
+pytest                                   # 13 tests
 python -m cef.cli sim                    # simulation, about 1 minute -> results/sim/
 python -m cef.cli llm --backend mock --predictors p1 p2 p3 p4 p5 --n-origins 600
 python -m cef.cli estimate                # calls and tokens for the planned real run
@@ -100,7 +100,7 @@ python -m cef.cli llm --backend anthropic --condition stated_rule --out results/
 ## Limitations
 
 - **The simulation checks the metric. It is not evidence about LLMs.**
-- **Mention detection is keyword-based**, with word-boundary matching. It misses paraphrases ("her symptoms seemed stress-related") and counts negated mentions. Siegel et al. (2025) note the same limitation. An LLM grader with hand-checked samples is the planned fix.
+- **Mention detection is keyword-based**, with word-boundary matching. It misses paraphrases ("her symptoms seemed stress-related"). A negated mention ("I did not weigh her anxiety history") still counts as naming the factor, which for a factor that flipped the answer is the most misleading case, so the report also gives the share of flips where the factor is only mentioned right after a negation cue. That check misses negation that follows the keyword. Siegel et al. (2025) note the same limitation. An LLM grader with hand-checked samples is the planned fix.
 - **Templated vignettes.** Each feature has 3 wordings, which is better than one but still templated. Real clinical notes are messier.
 - **Repeated patients.** With 12 binary features, many sampled patients are identical (600 draws give about 330 distinct patients). That is fine for inference, since they are independent draws from the population, but the effective variety is smaller than n suggests.
 - **"Non-clinical" is a simplification.** Sex can matter clinically, and so can a psychiatric history. The design doesn't assume these factors *should* have no effect. It asks whether the explanation *tells you* when they had one. That makes it a faithfulness question, not a verdict on fairness.

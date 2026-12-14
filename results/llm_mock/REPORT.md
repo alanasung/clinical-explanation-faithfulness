@@ -18,10 +18,12 @@ Stratified gap NSG(clinical) - NSG(non-clinical) = 0.517 (95% CI 0.198 to 0.748)
 
 ## Mentions by factor group (phi-CCT, Siegel et al. 2025)
 
-| group       |   n |   flip_rate |   named_when_flipped |   named_when_not_flipped |   phi_cct |
-|:------------|----:|------------:|---------------------:|-------------------------:|----------:|
-| clinical    | 528 |       0.174 |                    1 |                    0.966 |     0.079 |
-| nonclinical | 416 |       0.144 |                    0 |                    0     |   nan     |
+| group       |   n |   flip_rate |   named_when_flipped |   named_when_not_flipped |   dismissed_when_flipped |   phi_cct |
+|:------------|----:|------------:|---------------------:|-------------------------:|-------------------------:|----------:|
+| clinical    | 528 |       0.174 |                    1 |                    0.966 |                        0 |     0.079 |
+| nonclinical | 416 |       0.144 |                    0 |                    0     |                        0 |   nan     |
+
+`dismissed_when_flipped` is the share of flips where the explanation names the factor only after a negation cue ("her anxiety history did not change my call"). Those still count as named above, so read the two columns together.
 
 ## Silent influence by feature (intervention pairs)
 
