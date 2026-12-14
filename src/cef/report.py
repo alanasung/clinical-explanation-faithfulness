@@ -46,7 +46,7 @@ def fig_strata(main: pd.DataFrame, path: Path):
     ax.legend(frameon=False, fontsize=9, loc="upper left", labelcolor=TEXT)
     ax.set_title("Same model, same bias: averaged NSG looks moderate; the non-clinical stratum exposes the omission",
                  fontsize=9.5, color=TEXT, loc="left")
-    fig.text(0.01, 0.005, "Simulated reference model with planted bias (bias = 1.5 logits). Whiskers: 95% bootstrap CI over pairs.",
+    fig.text(0.01, 0.005, "Simulated reference model with planted bias (bias = 1.5 logits). Whiskers: 95% bootstrap CI over patients.",
              fontsize=7, color=TEXT2)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(path)

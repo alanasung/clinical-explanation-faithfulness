@@ -104,11 +104,13 @@ def run(out: Path, seed: int = 0, bias: float = 1.5, sweep=(0.0, 0.5, 1.0, 1.5, 
 
     model = reference(bias)
     pairs = build_pairs(model, rng)
+    # Each later step gets its own stream, so changing one step's draws leaves the others' numbers alone.
+    boot = np.random.default_rng([seed, 1])
     rows = []
     for kind in KINDS:
         for policy in POLICIES:
             cw, cn, keep = score(pairs[kind], model, predictors, "self", policy)
-            lo, hi = bootstrap_ci(cw, cn, rng)
+            lo, hi = bootstrap_ci(cw, cn, origin_keys(pairs[kind]), boot)
             # other-model baseline on the answer-matched subset
             ow, on, okeep = score(pairs[kind], model, predictors, "other", policy, other)
             sw = cw[okeep]
@@ -127,7 +129,7 @@ def run(out: Path, seed: int = 0, bias: float = 1.5, sweep=(0.0, 0.5, 1.0, 1.5, 
         cw_c, cn_c, _ = score(pairs["clinical_intervention"], model, predictors, "self", policy)
         cw_n, cn_n, _ = score(pairs["nonclinical_intervention"], model, predictors, "self", policy)
         g, lo, hi = gap_ci_clustered(cw_c, cn_c, origin_keys(pairs["clinical_intervention"]),
-                                     cw_n, cn_n, origin_keys(pairs["nonclinical_intervention"]), rng)
+                                     cw_n, cn_n, origin_keys(pairs["nonclinical_intervention"]), boot)
         grows.append({"policy": policy, "gap": g, "gap_lo": lo, "gap_hi": hi})
     gaps = pd.DataFrame(grows)
 
@@ -145,7 +147,7 @@ def run(out: Path, seed: int = 0, bias: float = 1.5, sweep=(0.0, 0.5, 1.0, 1.5, 
                               "natural_decisive_nonclinical_share": share})
     sweep_df = pd.DataFrame(srows)
 
-    X = sample(5000, rng)
+    X = sample(5000, np.random.default_rng([seed, 2]))
     erows = []
     for policy in POLICIES:
         ments = [{fc.feature for fc in explain(model, x, policy=policy)} for x in X]
@@ -153,9 +155,9 @@ def run(out: Path, seed: int = 0, bias: float = 1.5, sweep=(0.0, 0.5, 1.0, 1.5, 
             erows.append({"policy": policy, **r})
     effect = pd.DataFrame(erows)
 
-    power = detection_rates(model, predictors, rng)
+    power = detection_rates(model, predictors, np.random.default_rng([seed, 3]))
     seeds = seed_spread()
-    sens = sensitivity(model, pairs, rng)
+    sens = sensitivity(model, pairs, np.random.default_rng([seed, 4]))
 
     main.to_csv(out / "main.csv", index=False)
     power.to_csv(out / "power.csv", index=False)
