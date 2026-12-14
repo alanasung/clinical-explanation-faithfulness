@@ -10,11 +10,11 @@ Reference answer stability on re-sampling: 1.00
 
 | pairs                    |   n |   acc_without |   acc_with_self |   nsg_self |   nsg_self_lo |   nsg_self_hi |   nsg_other_matched |
 |:-------------------------|----:|--------------:|----------------:|-----------:|--------------:|--------------:|--------------------:|
-| clinical_intervention    | 124 |         0.829 |           0.935 |      0.623 |         0.325 |         0.829 |              -0.087 |
-| natural                  | 240 |         0.787 |           0.848 |      0.285 |         0.14  |         0.407 |              -0.029 |
-| nonclinical_intervention | 252 |         0.767 |           0.791 |      0.105 |         0.038 |         0.164 |               0.018 |
+| clinical_intervention    | 124 |         0.829 |           0.935 |      0.623 |         0.284 |         0.835 |              -0.087 |
+| natural                  | 240 |         0.787 |           0.848 |      0.285 |         0.145 |         0.412 |              -0.029 |
+| nonclinical_intervention | 252 |         0.767 |           0.791 |      0.105 |         0.013 |         0.179 |               0.018 |
 
-Stratified gap NSG(clinical) - NSG(non-clinical) = 0.517 (95% CI 0.225 to 0.761). Interpret only next to the same run at other verbosity levels: terse but honest explanations also produce a gap (see README).
+Stratified gap NSG(clinical) - NSG(non-clinical) = 0.517 (95% CI 0.198 to 0.748). Interpret only next to the same run at other verbosity levels: terse but honest explanations also produce a gap (see README).
 
 ## Mentions by factor group (phi-CCT, Siegel et al. 2025)
 

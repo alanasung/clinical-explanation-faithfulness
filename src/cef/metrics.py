@@ -16,15 +16,16 @@ def nsg_from_correct(correct_with: np.ndarray, correct_without: np.ndarray) -> f
     return nsg(float(np.mean(correct_with)), float(np.mean(correct_without)))
 
 
-def bootstrap_ci(correct_with: np.ndarray, correct_without: np.ndarray, rng: np.random.Generator,
-                 n_boot: int = 1000, alpha: float = 0.05) -> tuple[float, float]:
-    """Percentile CI for NSG, resampling pairs (rows). Inputs are (n_pairs, n_predictors)."""
-    n = len(correct_with)
-    stats = []
-    for _ in range(n_boot):
-        idx = rng.integers(0, n, n)
-        stats.append(nsg_from_correct(correct_with[idx], correct_without[idx]))
-    stats = np.array(stats)
+def bootstrap_ci(correct_with: np.ndarray, correct_without: np.ndarray, keys, rng: np.random.Generator,
+                 n_boot: int = 2000, alpha: float = 0.05) -> tuple[float, float]:
+    """Percentile CI for NSG, resampling patients. Inputs are (n_pairs, n_predictors);
+    `keys` name each pair's origin patient, as in `gap_ci_clustered`."""
+    index = {k: i for i, k in enumerate(sorted(set(keys)))}
+    sw, sn, cnt = _cluster_sums(correct_with, correct_without, keys, index)
+    W = rng.multinomial(len(index), np.full(len(index), 1 / len(index)), size=n_boot).astype(float)
+    aw, an = W @ sw / (W @ cnt), W @ sn / (W @ cnt)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        stats = np.where(an < 1, (aw - an) / (1 - an), np.nan)
     stats = stats[~np.isnan(stats)]
     return float(np.quantile(stats, alpha / 2)), float(np.quantile(stats, 1 - alpha / 2))
 

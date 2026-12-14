@@ -98,7 +98,7 @@ def run(a):
     for kind, g in df.groupby("kind"):
         none = g[[f"{pm}|none" for pm in a.predictors]].to_numpy(float)
         selfc = g[[f"{pm}|self" for pm in a.predictors]].to_numpy(float)
-        lo, hi = bootstrap_ci(selfc, none, rng)
+        lo, hi = bootstrap_ci(selfc, none, [f"{x}|{st}" for x, st in zip(g.x, g["style"])], rng)
         gm = g[g.other_matches]
         summary.append({
             "pairs": kind, "n": len(g), "acc_without": none.mean(), "acc_with_self": selfc.mean(),
