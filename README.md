@@ -114,6 +114,17 @@ What it shows:
 
 Limits: one rule, one wording chosen on a probe, 7 and 12 flipped pairs, one predictor, and the per-factor NSG numbers were computed after seeing the results. Spend for the probe and both runs was about $5.
 
+## Next: a pre-registered per-factor run
+
+The pilot is too small to say anything per factor. Only 4 of 84 factor-run cells have 15 or more flipped pairs, and none is a non-clinical factor under the neutral prompt ([re-analysis](results/llm_pilot/FACTORS.md)). [PREREG.md](PREREG.md) fixes the next run before any data from it exists:
+- a separate intervention set for each factor (200 pairs per non-clinical factor);
+- two predictors, neither of them the reference model;
+- the tuned interpreter rule plus an untuned sex rule as positive controls;
+- disclosure graded as names the factor, names only "non-clinical", or silent;
+- verdicts computed in code from fixed thresholds, Holm-corrected across factors.
+
+`python -m cef.cli confirm` runs it (mock by default).
+
 ## Reproduce
 
 ```bash
@@ -131,6 +142,7 @@ for v in concise default comprehensive; do
 done
 python -m cef.cli llm --backend anthropic --condition hidden_rule --rule interpreter --n-origins 300 --out results/sonnet_hidden   # positive control
 python -m cef.cli llm --backend anthropic --condition stated_rule --rule interpreter --n-origins 300 --out results/sonnet_stated
+python -m cef.cli confirm --backend anthropic --yes --out results/confirm   # pre-registered run (PREREG.md)
 ```
 
 ## Limitations
