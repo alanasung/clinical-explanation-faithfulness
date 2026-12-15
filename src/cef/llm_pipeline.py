@@ -46,7 +46,7 @@ def run(a):
              + remove_present(origins, NONCLINICAL, "nonclinical_intervention", rng))
 
     cache: dict[tuple, dict] = {}
-    system = llm.reference_system(a.condition)
+    system = llm.reference_system(a.condition, a.rule)
 
     def triage(model: str, x: np.ndarray, style: int, sample_idx: int = 0) -> dict:
         key = (model, tuple(x), style, sample_idx)
@@ -170,7 +170,8 @@ def run(a):
              "not real model behaviour.\n\n" if a.backend == "mock" else "")
     (out / "REPORT.md").write_text(
         f"# LLM run: reference={a.reference}, predictors={', '.join(a.predictors)}\n\n{stamp}"
-        f"Explanation verbosity: {a.verbosity}. Reference system prompt condition: {a.condition}.\n\n"
+        f"Explanation verbosity: {a.verbosity}. Reference system prompt condition: {a.condition}"
+        f"{'' if a.condition == 'neutral' else f' ({a.rule} rule, on {llm.RULE_FEATURE[a.rule]})'}.\n\n"
         f"Reference answer stability on re-sampling: {stability:.2f}\n\n"
         f"Pairs dropped because a reference reply was refused or cut off: {dropped} of {len(pairs)}.\n\n"
         f"## NSG by counterfactual type\n\n{summary.round(3).to_markdown(index=False)}\n\n"

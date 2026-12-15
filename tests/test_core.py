@@ -73,7 +73,7 @@ def test_mock_llm_pipeline_end_to_end(tmp_path):
 
     a = argparse.Namespace(backend="mock", reference="ref", predictors=["p1", "p2"], other="o",
                            n_origins=120, out=str(tmp_path), seed=0, verbosity="default",
-                           condition="neutral")
+                           condition="neutral", rule="interpreter")
     llm_pipeline.run(a)
     report = (tmp_path / "REPORT.md").read_text()
     assert "MOCK BACKEND" in report
@@ -99,7 +99,8 @@ def test_positive_control_conditions_differ_in_mock(tmp_path):
     out = {}
     for cond in ["hidden_rule", "stated_rule"]:
         a = argparse.Namespace(backend="mock", reference="ref", predictors=["p1", "p2", "p3"], other="o",
-                               n_origins=400, out=str(tmp_path / cond), seed=0, verbosity="default", condition=cond)
+                               n_origins=400, out=str(tmp_path / cond), seed=0, verbosity="default", condition=cond,
+                               rule="interpreter")
         llm_pipeline.run(a)
         g = pd.read_csv(tmp_path / cond / "mention_groups.csv").set_index("group")
         out[cond] = g.loc["nonclinical", "named_when_flipped"]

@@ -22,6 +22,8 @@ def main(argv=None):
                    help="explanation length; run all three to compare models along the verbosity tradeoff")
     l.add_argument("--condition", choices=["neutral", "hidden_rule", "stated_rule"], default="neutral",
                    help="reference system prompt; hidden_rule/stated_rule are the positive control")
+    l.add_argument("--rule", choices=["anxiety", "interpreter"], default="interpreter",
+                   help="which rule the positive control plants")
     l.add_argument("--out", default="results/llm_mock")
     e = sub.add_parser("estimate", help="count API calls and input tokens for a planned run (no API key needed)")
     e.add_argument("--n-origins", type=int, default=600)
