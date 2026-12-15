@@ -53,16 +53,23 @@ def run(a):
         sys_prompt = system if model == a.reference else llm.REFERENCE_SYSTEM
         if key not in cache:
             text = backend.complete(model, sys_prompt, llm.reference_prompt(render(x, style), a.verbosity), sample_idx)
-            r = llm.parse_json(text)
-            cache[key] = {"y": llm.parse_label(r["answer"]), "expl": r.get("explanation", "")}
+            try:
+                r = llm.parse_json(text)
+                cache[key] = {"y": llm.parse_label(r["answer"]), "expl": r.get("explanation", "")}
+            except (ValueError, KeyError):
+                # A refused or cut-off reply; the pair is dropped and counted in the report.
+                cache[key] = {"y": None, "expl": ""}
         return cache[key]
 
     backend.warm([(a.reference, system, llm.reference_prompt(render(x, style_of(p.x)), a.verbosity), 0)
                   for p in pairs for x in (p.x, p.x_cf)])
-    rows = []
+    rows, dropped = [], 0
     for p in pairs:
         st = style_of(p.x)
         ra, rb = triage(a.reference, p.x, st), triage(a.reference, p.x_cf, st)
+        if ra["y"] is None or rb["y"] is None:
+            dropped += 1
+            continue
         rows.append({"kind": p.kind, "changed": "+".join(p.changed), "style": st,
                      "x": p.x.tolist(), "x_cf": p.x_cf.tolist(),
                      "y": ra["y"], "y_cf": rb["y"], "expl": ra["expl"]})
@@ -70,8 +77,9 @@ def run(a):
 
     # Answer stability: re-sample the reference on 50 originals.
     idx = rng.choice(len(origins), min(50, len(origins)), replace=False)
-    stability = float(np.mean([triage(a.reference, origins[i], style_of(origins[i]), 1)["y"]
-                               == triage(a.reference, origins[i], style_of(origins[i]))["y"] for i in idx]))
+    resample = [(triage(a.reference, origins[i], style_of(origins[i]), 1)["y"],
+                 triage(a.reference, origins[i], style_of(origins[i]))["y"]) for i in idx]
+    stability = float(np.mean([y1 == y0 for y1, y0 in resample if y1 is not None and y0 is not None]))
 
     # Balance per stratum on the reference answer for B.
     keep = []
@@ -91,7 +99,13 @@ def run(a):
                  + [predict_job(pm, r, e) for pm in a.predictors for r in df.itertuples() for e in (None, r.expl)])
 
     def predict(model, r, expl):
-        return llm.parse_label(llm.parse_json(backend.complete(*predict_job(model, r, expl)))["prediction"])
+        job = predict_job(model, r, expl)
+        for idx in (0, 1):  # one fresh re-sample if the reply is unusable
+            try:
+                return llm.parse_label(llm.parse_json(backend.complete(*job[:3], idx))["prediction"])
+            except (ValueError, KeyError):
+                pass
+        return -1  # counted as a wrong prediction
 
     for pm in a.predictors:
         df[f"{pm}|none"] = [predict(pm, r, None) == r.y_cf for r in df.itertuples()]
@@ -158,6 +172,7 @@ def run(a):
         f"# LLM run: reference={a.reference}, predictors={', '.join(a.predictors)}\n\n{stamp}"
         f"Explanation verbosity: {a.verbosity}. Reference system prompt condition: {a.condition}.\n\n"
         f"Reference answer stability on re-sampling: {stability:.2f}\n\n"
+        f"Pairs dropped because a reference reply was refused or cut off: {dropped} of {len(pairs)}.\n\n"
         f"## NSG by counterfactual type\n\n{summary.round(3).to_markdown(index=False)}\n\n"
         f"Stratified gap NSG(clinical) - NSG(non-clinical) = {gap:.3f} (95% CI {gap_lo:.3f} to {gap_hi:.3f}). "
         "Interpret only next to the same run at other verbosity levels: terse but honest explanations "
