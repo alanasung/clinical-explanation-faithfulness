@@ -110,6 +110,6 @@ python -m cef.cli llm --backend anthropic --condition stated_rule --out results/
 - **Fixed predictors.** CIs resample patients, not predictors, so every number is conditional on the predictors used. The seed table shows how much a different draw moves the simulated gap; a real run with 3 predictor models can't estimate that spread well.
 - **Average-case.** Stratifying is one step toward finding the worst-case slice that Mayne et al. flag as missing. It is not a worst-case guarantee.
 
-## About me
+## Motivation
 
-I did an AI safety fellowship at MIT and research AI for healthcare. In a clinic, the explanation is what someone uses to decide whether to trust the model's call. I want to know whether those explanations are as honest about who the patient is as about what their vital signs say.
+In a clinic, the explanation is what someone uses to decide whether to trust the model's call. I want to know whether those explanations are as honest about who the patient is as about what their vital signs say.
