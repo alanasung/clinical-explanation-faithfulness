@@ -220,6 +220,8 @@ class MockBackend:
 def make_backend(name: str, out: Path, seed: int = 0):
     if name == "mock":
         return MockBackend(seed)
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise SystemExit("ANTHROPIC_API_KEY is not set. Use --backend mock for an offline dry run.")
+    key = os.environ.get("CHO_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise SystemExit("Set CHO_API_KEY or ANTHROPIC_API_KEY, or use --backend mock for an offline dry run.")
+    os.environ["ANTHROPIC_API_KEY"] = key
     return AnthropicBackend(out / "cache")
