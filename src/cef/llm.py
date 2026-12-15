@@ -94,35 +94,61 @@ def parse_label(value: str) -> int:
 
 
 class AnthropicBackend:
-    def __init__(self, cache_dir: Path, max_tokens: int = 1024):
+    def __init__(self, cache_dir: Path, max_tokens: int = 4096):
         import anthropic  # optional dependency
 
-        self.client = anthropic.Anthropic()
+        self.client = anthropic.Anthropic(max_retries=10)
         self.cache_dir = cache_dir
         cache_dir.mkdir(parents=True, exist_ok=True)
         self.max_tokens = max_tokens
 
+    def _path(self, model, system, prompt, sample_idx):
+        key = hashlib.sha256(json.dumps([model, system, prompt, sample_idx]).encode()).hexdigest()[:24]
+        return self.cache_dir / f"{key}.json"
+
+    def _store(self, path, model, prompt, msg, batch=False):
+        text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+        path.write_text(json.dumps({"model": model, "prompt": prompt, "text": text, "batch": batch, "stop": msg.stop_reason,
+                                    "usage": [msg.usage.input_tokens, msg.usage.output_tokens]}))
+        return text
+
     def complete(self, model: str, system: str, prompt: str, sample_idx: int = 0) -> str:
         """sample_idx > 0 asks for an independent re-sample (used for the stability check)."""
-        key = hashlib.sha256(json.dumps([model, system, prompt, sample_idx]).encode()).hexdigest()[:24]
-        path = self.cache_dir / f"{key}.json"
+        path = self._path(model, system, prompt, sample_idx)
         if path.exists():
             return json.loads(path.read_text())["text"]
         msg = self.client.messages.create(
             model=model, max_tokens=self.max_tokens, system=system,
             messages=[{"role": "user", "content": prompt}],
         )
-        text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-        path.write_text(json.dumps({"model": model, "prompt": prompt, "text": text,
-                                    "usage": [msg.usage.input_tokens, msg.usage.output_tokens]}))
-        return text
+        return self._store(path, model, prompt, msg)
 
-    def warm(self, jobs, workers: int = 16):
-        """Fill the cache in parallel; the pipeline then reads it back in order."""
-        from concurrent.futures import ThreadPoolExecutor
+    def warm(self, jobs, workers: int = 4, batch_min: int = 100):
+        """Fill the cache before the pipeline reads it back in order. Large sets go through
+        the Message Batches API: half price, and not held back by the concurrency limit."""
+        todo = {j: self._path(*j) for j in set(jobs)}
+        todo = {j: p for j, p in todo.items() if not p.exists()}
+        if len(todo) < batch_min:
+            from concurrent.futures import ThreadPoolExecutor
 
-        with ThreadPoolExecutor(workers) as ex:
-            list(ex.map(lambda j: self.complete(*j), set(jobs)))
+            with ThreadPoolExecutor(workers) as ex:
+                list(ex.map(lambda j: self.complete(*j), todo))
+            return
+        import time
+
+        ids = {p.stem: (j, p) for j, p in todo.items()}
+        batch = self.client.messages.batches.create(requests=[
+            {"custom_id": cid, "params": {"model": j[0], "max_tokens": self.max_tokens, "system": j[1],
+                                          "messages": [{"role": "user", "content": j[2]}]}}
+            for cid, (j, _) in ids.items()])
+        print(f"batch {batch.id}: {len(ids)} requests", flush=True)
+        while self.client.messages.batches.retrieve(batch.id).processing_status != "ended":
+            time.sleep(20)
+        for r in self.client.messages.batches.results(batch.id):
+            if r.result.type == "succeeded":
+                j, p = ids[r.custom_id]
+                self._store(p, j[0], j[2], r.result.message, batch=True)
+        # anything that errored or expired falls back to direct calls in complete()
 
 
 _STRENGTH = re.compile(r"(strongly|moderately|slightly) (raised|lowered)")
