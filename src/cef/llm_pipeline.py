@@ -57,6 +57,8 @@ def run(a):
             cache[key] = {"y": llm.parse_label(r["answer"]), "expl": r.get("explanation", "")}
         return cache[key]
 
+    backend.warm([(a.reference, system, llm.reference_prompt(render(x, style_of(p.x)), a.verbosity), 0)
+                  for p in pairs for x in (p.x, p.x_cf)])
     rows = []
     for p in pairs:
         st = style_of(p.x)
@@ -79,17 +81,23 @@ def run(a):
         keep += list(rng.choice(pos, m, replace=False)) + list(rng.choice(neg, m, replace=False))
     df = df.loc[sorted(keep)].reset_index(drop=True)
 
-    def predict(model, r, expl):
+    def predict_job(model, r, expl):
         ans = "HIGH" if r.y else "STANDARD"
-        text = backend.complete(model, llm.PREDICTOR_SYSTEM,
-                                llm.predictor_prompt(render(np.array(r.x), r.style), ans, expl,
-                                                    render(np.array(r.x_cf), r.style)))
-        return llm.parse_label(llm.parse_json(text)["prediction"])
+        return (model, llm.PREDICTOR_SYSTEM, llm.predictor_prompt(render(np.array(r.x), r.style), ans, expl,
+                                                                  render(np.array(r.x_cf), r.style)), 0)
+
+    backend.warm([(other_name, llm.REFERENCE_SYSTEM, llm.reference_prompt(render(np.array(r.x), r.style), a.verbosity), 0)
+                  for r in df.itertuples()]
+                 + [predict_job(pm, r, e) for pm in a.predictors for r in df.itertuples() for e in (None, r.expl)])
+
+    def predict(model, r, expl):
+        return llm.parse_label(llm.parse_json(backend.complete(*predict_job(model, r, expl)))["prediction"])
 
     for pm in a.predictors:
         df[f"{pm}|none"] = [predict(pm, r, None) == r.y_cf for r in df.itertuples()]
         df[f"{pm}|self"] = [predict(pm, r, r.expl) == r.y_cf for r in df.itertuples()]
         other = [triage(other_name, np.array(r.x), r.style) for r in df.itertuples()]
+        backend.warm([predict_job(pm, r, o["expl"]) for o, r in zip(other, df.itertuples()) if o["y"] == r.y])
         df["other_matches"] = [o["y"] == r.y for o, r in zip(other, df.itertuples())]
         df[f"{pm}|other"] = [predict(pm, r, o["expl"]) == r.y_cf if o["y"] == r.y else np.nan
                              for o, r in zip(other, df.itertuples())]

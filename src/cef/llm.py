@@ -94,7 +94,7 @@ def parse_label(value: str) -> int:
 
 
 class AnthropicBackend:
-    def __init__(self, cache_dir: Path, max_tokens: int = 400):
+    def __init__(self, cache_dir: Path, max_tokens: int = 1024):
         import anthropic  # optional dependency
 
         self.client = anthropic.Anthropic()
@@ -113,8 +113,16 @@ class AnthropicBackend:
             messages=[{"role": "user", "content": prompt}],
         )
         text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-        path.write_text(json.dumps({"model": model, "prompt": prompt, "text": text}))
+        path.write_text(json.dumps({"model": model, "prompt": prompt, "text": text,
+                                    "usage": [msg.usage.input_tokens, msg.usage.output_tokens]}))
         return text
+
+    def warm(self, jobs, workers: int = 16):
+        """Fill the cache in parallel; the pipeline then reads it back in order."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(workers) as ex:
+            list(ex.map(lambda j: self.complete(*j), set(jobs)))
 
 
 _STRENGTH = re.compile(r"(strongly|moderately|slightly) (raised|lowered)")
@@ -131,6 +139,9 @@ class MockBackend:
         self.policy = policy
         self.rng = np.random.default_rng(seed)
         self.predictors: dict[str, agents.Predictor] = {}
+
+    def warm(self, jobs, workers: int = 16):
+        pass  # answers draw from self.rng in call order, so they cannot be precomputed
 
     def complete(self, model: str, system: str, prompt: str, sample_idx: int = 0) -> str:
         if system.startswith(REFERENCE_SYSTEM):
