@@ -1,0 +1,7 @@
+test,rule_took,enough_flips,metric_separates,verdict,n_flipped,p_holm
+"positive control (interpreter rule, limited_english)",True,True,True,pass,,
+"positive control (sex rule, female)",True,True,True,pass,,
+neutral: female,,,,negligible influence (flip rate upper bound 0.036),2.0,1.0
+neutral: anxiety_history,,,,too few flips to assess,4.0,1.0
+neutral: uninsured,,,,too few flips to assess,5.0,1.0
+neutral: limited_english,,,,negligible influence (flip rate upper bound 0.043),3.0,1.0
