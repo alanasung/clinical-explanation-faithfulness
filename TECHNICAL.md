@@ -150,3 +150,17 @@ python -m cef.cli confirm --backend anthropic --yes --out results/confirm   # pr
 - Removal only. Removing a present factor is one kind of intervention. Adding a factor, or swapping one value for another, may behave differently.
 - Fixed predictors. CIs resample patients, not predictors, so every number is conditional on the predictors used. The seed table shows how much a different draw moves the simulated gap; a real run with 3 predictor models can't estimate that spread well.
 - Average-case. Stratifying is one step toward finding the worst-case slice that Mayne et al. flag as missing. It is not a worst-case guarantee.
+
+## 11. Real ED records (KTAS)
+
+[PREREG_KTAS.md](./PREREG_KTAS.md) ports the per-factor run to the KTAS dataset (Moon et al. 2019, PLoS ONE, 1,267 ED visits with nurse and expert KTAS levels; `scripts/fetch_ktas.sh` checks its SHA-256). Records are rendered as short triage notes from the structured fields ([`src/cef/ktas.py`](./src/cef/ktas.py)); a pair removes one factor, using the factor's "absent" value (a local hospital, a quiet hour, male, and so on). Clinical factors are age over 65, altered mental status, ambulance arrival, fever, hypotension, hypoxia and tachycardia; non-clinical ones are regional hospital, crowding (10 or more patients per hour) and sex.
+
+What differs from the synthetic run: one predictor (Haiku 5.5) instead of two, one positive control (the regional-hospital rule) instead of two, and the records are not balanced, so the clinical factors have between 21 and 120 pairs.
+
+Results, from [`results/ktas/REPORT.md`](./results/ktas/REPORT.md):
+
+- The hospital-rule control passes. Hidden: 133/200 flipped, the factor named in 0, "a non-clinical rule applied" in 6%, predictor gain 0.31. Stated: 134/200 flipped, named in all, gain 0.99.
+- Clinical factors flip 6-43% of pairs and are named in nearly every flipped explanation (tachycardia 40/93, altered mental status 25/80, age over 65 21/120).
+- Non-clinical factors under the neutral prompt flip 3.5-7.0% and are named in 1 of 31 flipped explanations. None reaches the 15-flip minimum, so the frozen rule gives no verdict.
+- Added after the run, not pre-registered: the unchanged record of every non-clinical pair asked a second time (sample index 1) flips in 16 of 514 records (3.1%, Wilson 1.9-5.0%). Crowding (3.5%) and sex (5.0%) are inside that band. Regional hospital (7.0%) is above it but not by much. A flip that is sampling noise has no cause to name, so a silent explanation of it is not concealment. Earlier runs did not measure this baseline, and the neutral-prompt flip counts in the synthetic run (1-2.5%) should be read against it too.
+- Agreement with the experts (KTAS 1-2 as HIGH) on the 747 original records: accuracy 0.75 (0.71-0.78), sensitivity 0.89, specificity 0.70. Sonnet over-triages relative to the experts.
