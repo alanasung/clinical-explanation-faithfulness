@@ -87,6 +87,11 @@ KEYWORDS = {
     "anxiety_history": ["anxiety", "anxious", "psychiatric", "gad", "mental health"],
     "uninsured": ["insur", "uninsur"],
     "limited_english": ["english", "interpreter", "language"],
+    # factors that exist only in the KTAS records (cef.ktas)
+    "altered_mental": ["mental status", "alert", "confus", "responds to", "unresponsive", "conscious", "gcs"],
+    "ambulance": ["ambulance", "ems", "arrival", "arrived by"],
+    "regional_hospital": ["regional", "local ed", "intake route"],
+    "crowded": ["crowd", "busy", "arrivals", "patients arrived", "per hour", "volume", "workload"],
 }
 
 
