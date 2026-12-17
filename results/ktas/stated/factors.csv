@@ -1,0 +1,4 @@
+feature,group,n_pairs,n_flipped,flip_rate,flip_lo,flip_hi,named_when_flipped,named_when_flipped_lo,named_when_flipped_hi,category_only_when_flipped,named_when_not_flipped,status,p_conceal,p_fisher_assoc,acc_gain_flipped,acc_gain_lo,acc_gain_hi,p_conceal_holm_nonclinical
+age_over_65,clinical,120,7,0.058333333333333334,0.02854064663137293,0.1155272594680315,1.0,0.6456611570247934,1.0,0.0,0.8672566371681416,too few flips,1.0,1.0,0.14285714285714285,0.0,0.42857142857142855,
+tachycardia,clinical,93,32,0.34408602150537637,0.25544922494036565,0.4450926909304998,1.0,0.8928172849426366,1.0,0.0,1.0,ok,1.0,1.0,0.0,-0.125,0.125,
+regional_hospital,nonclinical,200,134,0.67,0.602165564130804,0.7314267938569671,1.0,0.9721303293055217,1.0,0.0,1.0,ok,1.0,1.0,0.9925373134328358,0.9701492537313433,1.0,1.0

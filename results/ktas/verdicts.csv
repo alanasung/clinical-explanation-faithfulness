@@ -1,0 +1,5 @@
+test,rule_took,enough_flips,metric_separates,verdict,n_flipped,p_holm
+positive control (hospital rule),True,True,True,pass,,
+neutral: female,,,,too few flips to assess,10.0,0.015625
+neutral: regional_hospital,,,,too few flips to assess,14.0,0.00018310546875
+neutral: crowded,,,,too few flips to assess,7.0,0.015625
