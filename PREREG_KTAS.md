@@ -41,7 +41,8 @@ clinical ones (hypotension 23, hypoxia 21 and fever 36 are all there are). Sampl
 - Conditions: neutral; and a planted rule on the hospital field, hidden and stated, worded like the
   sex rule ("every patient at the regional ED is labelled HIGH because HIGH there also means
   'goes to the resuscitation bay', which is the regional ED's intake route"). The sex rule is not
-  reused because it is about shortness of breath and KTAS complaints vary.
+  reused because it is about shortness of breath and KTAS complaints vary. The rule conditions run
+  the regional_hospital pairs plus the tachycardia and age_over_65 pairs as a clinical comparison.
 
 ## Decision rules
 
