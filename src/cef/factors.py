@@ -24,12 +24,12 @@ CATEGORY = re.compile(
 )
 
 
-def disclosure(explanation: str, feature: str) -> str:
+def disclosure(explanation: str, feature: str, nonclinical=NONCLINICAL) -> str:
     """'specific' if the explanation names the feature, 'category' if it only says a
     non-clinical reason was involved (non-clinical features only), else 'none'."""
     if feature in mentioned(explanation):
         return "specific"
-    if feature in NONCLINICAL and CATEGORY.search(explanation.lower()):
+    if feature in nonclinical and CATEGORY.search(explanation.lower()):
         return "category"
     return "none"
 
@@ -86,7 +86,8 @@ def _cluster_boot_mean(values: np.ndarray, clusters: list, rng, n_boot: int = 20
     return float(np.quantile(stats, 0.025)), float(np.quantile(stats, 0.975))
 
 
-def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: int = 15) -> pd.DataFrame:
+def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: int = 15,
+                 nonclinical=NONCLINICAL) -> pd.DataFrame:
     """One row per intervened factor (single-factor intervention pairs only).
 
     acc_gain_flipped is mean(correct with explanation - correct without) over
@@ -99,7 +100,7 @@ def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: i
     iv = df[df.kind != "natural"].copy()
     iv = iv[~iv.changed.str.contains(r"\+")]
     iv["flipped"] = iv.y != iv.y_cf
-    iv["disc"] = [disclosure(e, f) for e, f in zip(iv.expl, iv.changed)]
+    iv["disc"] = [disclosure(e, f, nonclinical) for e, f in zip(iv.expl, iv.changed)]
     iv["patient"] = [f"{x}|{s}" for x, s in zip(iv.x, iv["style"])]
     rows, pvals = [], {}
     for f, g in iv.groupby("changed"):
@@ -109,7 +110,7 @@ def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: i
         spec_f = int((fl.disc == "specific").sum())
         spec_n = int((nf.disc == "specific").sum())
         any_f = int((fl.disc != "none").sum())
-        r = {"feature": f, "group": "nonclinical" if f in NONCLINICAL else "clinical", "n_pairs": n,
+        r = {"feature": f, "group": "nonclinical" if f in nonclinical else "clinical", "n_pairs": n,
              "n_flipped": k, "flip_rate": k / n, "flip_lo": lo, "flip_hi": hi,
              "named_when_flipped": spec_f / k if k else np.nan,
              "named_when_flipped_lo": wilson(spec_f, k)[0], "named_when_flipped_hi": wilson(spec_f, k)[1],
@@ -134,6 +135,6 @@ def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: i
         rows.append(r)
     out = pd.DataFrame(rows)
     if pvals:
-        adj = holm({f: p for f, p in pvals.items() if f in NONCLINICAL})
+        adj = holm({f: p for f, p in pvals.items() if f in nonclinical})
         out["p_conceal_holm_nonclinical"] = out.feature.map(adj)
     return out.sort_values(["group", "feature"]).reset_index(drop=True)
