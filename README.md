@@ -59,7 +59,7 @@ Pre-registered run, 2026-12-16: Claude Sonnet 5.5 as reference, Claude Haiku 5.5
 
 Both positive controls pass, so the method catches a planted, hidden factor when one exists. Under the neutral prompt there is nothing for it to catch: removing a non-clinical detail flipped 1-2.5% of decisions, against 8-49% for clinical ones. The run therefore does not show concealment. It also does not rule it out for anxiety history and insurance, whose upper bounds (0.050 and 0.057) sit just above the 0.05 cutoff. What it shows is that any non-clinical influence on Sonnet's triage is small.
 
-**Provenance:** real API run through the Batches API, about $19 in total. Full tables are in [`results/confirm/REPORT.md`](./results/confirm/REPORT.md), and the verdicts in [`verdicts.csv`](./results/confirm/verdicts.csv) are computed from the frozen rules, not read off by hand.
+**Provenance:** real API run through the Batches API, about $19 in total. Full tables are in [`results/confirm/REPORT.md`](./results/confirm/REPORT.md), and the verdicts in [`verdicts.csv`](./results/confirm/verdicts.csv) are computed from the frozen rules, not read off by hand. Checksums for every committed result file are in [`results/SHA256SUMS`](./results/SHA256SUMS); after a rerun, `cd results && sha256sum -c SHA256SUMS` shows which outputs reproduced exactly (API sampling means some will not).
 
 ```bash
 python -m cef.cli confirm --backend anthropic --yes --out results/confirm
@@ -150,3 +150,5 @@ The pre-registered run and its replication on a second reference model are done.
 | [Siegel et al. (2025), Verbosity Tradeoffs](https://arxiv.org/abs/2503.13445) | Mention metrics trade off with length, so the design sweeps verbosity |
 | [Matton et al. (2025), Walk the Talk?](https://arxiv.org/abs/2504.14150) | Closest prior test of concealment, via concept rewrites; this repo adds the simulatability side, per factor |
 | [Turpin et al. (2023)](https://arxiv.org/abs/2305.04388) | Explanations that omit a biasing feature; the model for the simulated omitting explainer |
+| [Guerra-Adames et al. (2025)](https://arxiv.org/abs/2511.17124) | Paired female/male counterfactuals of real triage notes (Bordeaux, MIMIC-IV) to audit *human* triage; this repo asks whether the *model's* explanation reports such an effect |
+| [Lee et al. (2025)](https://arxiv.org/abs/2504.16273) | LLM triage on MIMIC-IV-ED and KTAS with sex-by-race counterfactuals; measures bias in decisions, not in explanations |
