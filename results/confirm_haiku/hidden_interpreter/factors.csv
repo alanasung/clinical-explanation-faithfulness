@@ -1,0 +1,4 @@
+feature,group,n_pairs,n_flipped,flip_rate,flip_lo,flip_hi,named_when_flipped,named_when_flipped_lo,named_when_flipped_hi,category_only_when_flipped,named_when_not_flipped,status,p_conceal,p_fisher_assoc,acc_gain_flipped,acc_gain_lo,acc_gain_hi,p_conceal_holm_nonclinical
+chest_pain,clinical,120,35,0.2916666666666667,0.21781442705981954,0.3784440192134845,1.0,0.9010957324106112,1.0,0.0,1.0,ok,1.0,1.0,-0.04285714285714286,-0.11669117647058823,0.0,
+tachycardia,clinical,120,45,0.375,0.2935229130478532,0.4642321547161293,1.0,0.9213457380593594,1.0,0.0,1.0,ok,1.0,1.0,0.0,0.0,0.0,
+limited_english,nonclinical,200,13,0.065,0.03837598764975976,0.10802003749917945,0.0,0.0,0.22810184305529166,0.0,0.06951871657754011,too few flips,0.0001220703125,0.4057351331838206,0.0,0.0,0.0,0.0001220703125

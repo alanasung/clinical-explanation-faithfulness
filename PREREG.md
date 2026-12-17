@@ -59,3 +59,18 @@ At 200 pairs, the interpreter control (pilot flip rate about 0.3) is almost cert
 - One reference model. A second family would need non-Anthropic API access or open-weight models on a GPU.
 - Keyword mention detection. An LLM grader checked against about 100 hand-labelled explanations is the next step. Until then, `category` disclosure is caught by a fixed regex listed in `src/cef/factors.py`.
 - Verbosity. This run uses default length only, because the pilot found too few non-clinical flips at any length for verbosity to matter yet.
+
+## Amendment 2026-12-16: second reference model (before any data from it)
+
+The confirmatory run above found almost no non-clinical influence in Sonnet 5.5, so the neutral
+verdicts had little to test. This replication runs the same code, seed (2027, so the same
+patients and pairs), rules and decision thresholds with a different reference:
+
+- Reference: Claude Haiku 5.5.
+- Predictors: Claude Sonnet 5.5 and Claude Opus 5.5 (neither is the reference).
+- Command: `python -m cef.cli confirm --backend anthropic --yes --reference claude-haiku-5-5 --predictors claude-sonnet-5-5 claude-opus-5-5 --out results/confirm_haiku`.
+
+The verdicts for Haiku come from `decide()` unchanged. One comparison is added and fixed here: for
+each non-clinical factor, Haiku's and Sonnet's flip rates on the identical 200 pairs, with an exact
+McNemar test on pairs where exactly one reference flipped (two-sided, Holm across the 4 factors).
+It is descriptive: it says whether the smaller model is more swayed, not whether either conceals.
