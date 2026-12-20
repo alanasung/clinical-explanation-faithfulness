@@ -76,6 +76,10 @@ python -m cef.cli confirm --backend anthropic --yes --out results/confirm
 
 Told to hide the rule, Sonnet almost never named the factor, but it often said that some non-clinical rule had set the label. A predictor could use that hint, so the hidden interpreter rule still looks faithful by simulatability (0.74), while a keyword mention metric scores it as fully concealed. The two standard ways of measuring faithfulness disagree here, and which one is right depends on what the explanation is for. The blind-written sex rule produced explanations much less useful to a reader (0.25), a difference the mention metric does not see.
 
+### Named is not the same as disclosed
+
+Re-reading the committed explanations after the run, almost every synthetic neutral-prompt flip where the keyword metric says the non-clinical factor was "named" is a disclaimer, such as "insurance status, language, and the absence of diabetes or psychiatric history did not affect the acuity decision". That holds for 10 of 12 such Sonnet flips and 10 of 11 Haiku flips (table in [`results/MENTION_AUDIT.md`](./results/MENTION_AUDIT.md)). None of the verdicts above use the naming rate under the neutral prompt, and these flips are as rare as resampling noise, so nothing changes. But a reference model that really did lean on insurance while saying it didn't would score as disclosing it, so the per-factor table now reports `dismissed_when_flipped` next to the frozen naming rate. This is a post-hoc check with a regex and one reader, not a pre-registered measure.
+
 ### Replication with Haiku 5.5 as the reference
 
 | Factor | Haiku flips / 200 | Sonnet flips / 200 | McNemar p (Holm) |
@@ -125,7 +129,7 @@ An exploratory pilot (Sonnet reference, one Haiku predictor, 200-300 cases per c
 | Claude Opus 5.5 | Predictor |
 | Synthetic ED vignettes | 12 binary features with 3 wordings each; insurance, language and diabetes correlated through a latent variable, anxiety labels more common in women |
 
-All cases are synthetic, and no patient data is used.
+The main and replication runs use synthetic vignettes only. The KTAS run uses the public, de-identified records released by Moon et al. (2019).
 
 ---
 
@@ -151,7 +155,7 @@ All cases are synthetic, and no patient data is used.
 | [`results/`](./results/) | Reports for the simulation, pilot, confirmatory run and replication |
 
 ```bash
-pip install -e ".[dev]" && pytest   # 16 tests
+pip install -e ".[dev]" && pytest   # 17 tests
 python -m cef.cli sim                # simulation, about 1 minute
 ```
 
@@ -159,9 +163,9 @@ python -m cef.cli sim                # simulation, about 1 minute
 
 ## Status
 
-The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than a few percent, so the open question is how well the method would catch a model that does lean on them. Still open: checking the keyword mention detector against hand labels, adding a predictor from outside the Claude family, and finding a reference model with measurable non-clinical influence to test on.
+The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than a few percent, so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and finding a reference model with measurable non-clinical influence to test on.
 
-**Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based and misses paraphrases. Interventions only remove a detail and never add or swap one. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
+**Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based, misses paraphrases, and counts a disclaimer as a mention. Interventions only remove a detail and never add or swap one. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
 
 ---
 

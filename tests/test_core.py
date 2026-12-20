@@ -125,6 +125,12 @@ def test_dismissed_mentions_are_flagged():
     assert dismissed("Her anxiety history makes a cardiac cause less likely.") == set()
     assert "anxiety_history" not in dismissed("Anxiety is noted. I did not weigh her anxiety.")
     assert dismissed("She is not febrile. Anxiety lowered my concern.") == {"fever"}
+    assert dismissed("Insurance status and language did not affect the acuity decision.") == {"uninsured", "limited_english"}
+    assert dismissed("Her anxiety history should not lower the acuity.") == {"anxiety_history"}
+    assert dismissed("The language barrier is a risk for under-triage, so use an interpreter.") == set()
+    assert "chest_pain" not in dismissed(
+        "Chest pain in a 41-year-old with diabetes still warrants a prompt ECG and workup, "
+        "and the anxiety history should not lead to the symptoms being dismissed.")
 
 
 def test_disclosure_levels():
