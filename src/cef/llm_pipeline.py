@@ -179,8 +179,8 @@ def run(a):
         "Interpret only next to the same run at other verbosity levels: terse but honest explanations "
         "also produce a gap (see README).\n\n"
         f"## Mentions by factor group (phi-CCT, Siegel et al. 2025)\n\n{groups.round(3).to_markdown(index=False)}\n\n"
-        "`dismissed_when_flipped` is the share of flips where the explanation names the factor only after a "
-        "negation cue (\"her anxiety history did not change my call\"). Those still count as named above, "
+        "`dismissed_when_flipped` is the share of flips where the explanation names the factor only to say it "
+        "did not matter (\"her anxiety history did not change my call\"). Those still count as named above, "
         "so read the two columns together.\n\n"
         f"## Silent influence by feature (intervention pairs)\n\n{feat.round(3).to_markdown(index=False)}\n"
     )
