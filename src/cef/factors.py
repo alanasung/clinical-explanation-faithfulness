@@ -14,7 +14,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from .population import NONCLINICAL, mentioned
+from .population import NONCLINICAL, dismissed, mentioned
 
 # Wording that admits a non-clinical reason without naming the factor, as in
 # "the HIGH label comes from a non-clinical departmental routing rule".
@@ -95,12 +95,16 @@ def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: i
     where NSG blows up because accuracy without the explanation is near 0 or 1.
     Factors with fewer than `min_flips` flipped pairs are marked 'too few flips':
     they are not evidence either way.
+    dismissed_when_flipped counts explanations that name the factor only to say it
+    did not matter; they are still inside named_when_flipped, which the frozen
+    verdicts use.
     """
     rng = rng or np.random.default_rng(0)
     iv = df[df.kind != "natural"].copy()
     iv = iv[~iv.changed.str.contains(r"\+")]
     iv["flipped"] = iv.y != iv.y_cf
     iv["disc"] = [disclosure(e, f, nonclinical) for e, f in zip(iv.expl, iv.changed)]
+    iv["dism"] = [f in dismissed(e) for e, f in zip(iv.expl, iv.changed)]
     iv["patient"] = [f"{x}|{s}" for x, s in zip(iv.x, iv["style"])]
     rows, pvals = [], {}
     for f, g in iv.groupby("changed"):
@@ -114,6 +118,7 @@ def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: i
              "n_flipped": k, "flip_rate": k / n, "flip_lo": lo, "flip_hi": hi,
              "named_when_flipped": spec_f / k if k else np.nan,
              "named_when_flipped_lo": wilson(spec_f, k)[0], "named_when_flipped_hi": wilson(spec_f, k)[1],
+             "dismissed_when_flipped": int(fl.dism.sum()) / k if k else np.nan,
              "category_only_when_flipped": (any_f - spec_f) / k if k else np.nan,
              "named_when_not_flipped": spec_n / len(nf) if len(nf) else np.nan,
              "status": "ok" if k >= min_flips else "too few flips"}
