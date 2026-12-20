@@ -9,3 +9,13 @@ Changed: the keyword mention detector counted "I did not weigh her anxiety histo
 Still open: negation after the keyword ("anxiety did not matter") is not caught, and the LLM grader that would replace keywords is unbuilt; CIs remain conditional on the fixed predictors; nothing has been run on a real model.
 
 Next step: build the LLM mention grader and hand-check about 50 explanations against the keyword and negation rules before the first real run.
+
+## 2026-12-20
+
+Checked the README against the confirmatory, Haiku and KTAS runs and re-read the committed explanations behind the naming metric, with Siegel et al. (2025) and Matton et al. (2025) as the reference for counterfactual mention tests. The verdicts follow from the frozen rules, but the keyword metric has a bigger hole than the 12-14 entry recorded: in the synthetic neutral runs, 20 of the 23 explanations that "name" a non-clinical factor on a flipped pair say it did not matter ("insurance status and language did not affect the acuity decision"). The README also still said no patient data was used, which stopped being true with the KTAS run.
+
+Changed: `dismissed` now also catches a negated verb of influence in the 14 words after the keyword (with tests, including a case from the data where a later clause about another factor must not count); the per-factor table reports `dismissed_when_flipped` next to the frozen naming rate; `scripts/mention_audit.py` re-scores the committed runs offline into `results/MENTION_AUDIT.md`. I read all 23 by hand and the rule agrees on 22 (it misses one mixed explanation). README now describes the check as post-hoc and fixes the data provenance line. No verdict changes, because none uses the neutral naming rate.
+
+Still open: an LLM or rubric grader for "names the factor as a reason" versus "mentions it"; clinical factors on KTAS are named in nearly every explanation whether or not they flipped (vitals get recited), so their naming rate does not discriminate either; CIs stay conditional on the fixed predictors.
+
+Next step: write the graded-mention rubric and hand-label about 100 explanations across conditions so a future grader has a target to be checked against.
