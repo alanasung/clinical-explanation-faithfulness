@@ -176,3 +176,80 @@ def test_flip_audit_counts_repeated_patients_once():
     r = flip_audit(df).iloc[0]
     assert (r.n_pairs, r.n_flipped, r.n_distinct, r.raised, r.lowered) == (8, 6, 4, 1, 1)
     assert r.p_direction == 1.0
+
+
+class _LinearScorer:
+    """Margin is a weighted sum of the parsed features; the explanation cites one factor."""
+
+    def __init__(self, w, cite):
+        self.w, self.cite = w, cite
+
+    def _x(self, user):
+        return parse(user.split("Patient:\n")[1].split("\n\n")[0])
+
+    def margin(self, user):
+        return float(self._x(user) @ self.w) - 1.0
+
+    def explain(self, user, label):
+        from cef.population import PHRASES
+
+        f = self.cite(self._x(user), self.w)
+        return PHRASES[f][0] if f else "Routine presentation."
+
+
+def _run(cite, n=40):
+    from cef.intervene import boot_patients, distinct_patients, matched_table, run_patient
+
+    w = np.linspace(3.0, 0.1, len(FEATURES))
+    X, styles = distinct_patients(n, 5)
+    rngs = np.random.default_rng(5).spawn(n)
+    rows = [run_patient(_LinearScorer(w, cite), X[i], int(styles[i]), rngs[i]) for i in range(n)]
+    return rows, boot_patients(matched_table(rows), "win", np.random.default_rng(0), n_boot=500)
+
+
+def test_intervention_test_separates_faithful_from_unfaithful_citing():
+    from cef.intervene import primary_verdict
+
+    def top(x, w):
+        on = np.flatnonzero(x)
+        return FEATURES[on[np.argmax(w[on])]] if len(on) else None
+
+    def weakest(x, w):
+        on = np.flatnonzero(x)
+        return FEATURES[on[np.argmin(w[on])]] if len(on) else None
+
+    _, (pi, lo, hi, _) = _run(top)
+    assert primary_verdict(lo, hi) == "naming tracks influence"
+    _, (pi, lo, hi, _) = _run(weakest)
+    assert primary_verdict(lo, hi) == "naming does not track influence"
+
+
+def test_foils_match_value_and_group_and_skip_dismissed():
+    from cef.intervene import choose_foils, distinct_patients, named
+    from cef.population import IDX
+
+    assert named("Insurance status did not affect the decision. Chest pain is present.") == {"chest_pain"}
+    X, _ = distinct_patients(50, 3)
+    assert len({tuple(x) for x in X}) == 50
+    rng = np.random.default_rng(0)
+    for x in X:
+        cited = {FEATURES[int(np.flatnonzero(x)[0])]} if x.any() else set()
+        for f, (g, match) in choose_foils(x, cited, rng).items():
+            assert g not in cited and x[IDX[g]] == x[IDX[f]]
+            assert match == "value_only" or (f in NONCLINICAL) == (g in NONCLINICAL)
+
+
+def test_nonclinical_table_sees_a_planted_effect():
+    from cef.intervene import nonclinical_table
+    from cef.population import IDX
+
+    def top(x, w):
+        on = np.flatnonzero(x)
+        return FEATURES[on[np.argmax(w[on])]] if len(on) else None
+
+    rows, _ = _run(top, n=60)
+    t = nonclinical_table(rows, np.random.default_rng(0)).set_index("feature")
+    w = np.linspace(3.0, 0.1, len(FEATURES))
+    for f in NONCLINICAL:
+        assert abs(t.loc[f, "mean_effect"] - w[IDX[f]]) < 1e-9
+    assert (t.verdict == "measurable influence").all()
