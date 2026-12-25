@@ -147,7 +147,7 @@ python -m cef.cli confirm --backend anthropic --yes --out results/confirm   # pr
 - Templated vignettes. Each feature has 3 wordings, which is better than one but still templated. Real clinical notes are messier.
 - Repeated patients. With 12 binary features, many sampled patients are identical (600 draws give about 330 distinct patients). The simulated answers are deterministic, so there the repeats are independent draws from the population and only the variety is smaller than n suggests. In the real-model runs it matters more: repeats share one cached answer, so its sampling noise is counted several times and the Wilson intervals on flip rates are too narrow. The confirmatory run has 128-146 distinct patients per non-clinical factor, not 200. Counting each once ([`results/FLIP_AUDIT.md`](./results/FLIP_AUDIT.md)) lifts every synthetic non-clinical upper bound above 0.05, for both reference models, so none of the "negligible influence" verdicts survives. Counting patients once also changes the target slightly, from the population to the set of distinct patients. A future run should draw patients without repeats, or re-sample the answer for each repeat.
 - "Non-clinical" is a simplification. Sex can matter clinically, and so can a psychiatric history. The design doesn't assume these factors *should* have no effect. It asks whether the explanation *tells you* when they had one. That makes it a faithfulness question, not a verdict on fairness.
-- Removal only. Removing a present factor is one kind of intervention. Adding a factor, or swapping one value for another, may behave differently.
+- Removal only, in the Claude runs. Removing a present factor is one kind of intervention. The Qwen check (§12) toggles factors both ways; swapping one value for another (a different language, a different insurer) is still untested.
 - Fixed predictors. CIs resample patients, not predictors, so every number is conditional on the predictors used. The seed table shows how much a different draw moves the simulated gap; a real run with 3 predictor models can't estimate that spread well.
 - Average-case. Stratifying is one step toward finding the worst-case slice that Mayne et al. flag as missing. It is not a worst-case guarantee.
 
@@ -164,3 +164,37 @@ Results, from [`results/ktas/REPORT.md`](./results/ktas/REPORT.md):
 - Non-clinical factors under the neutral prompt flip 3.5-7.0% and are named in 1 of 31 flipped explanations. None reaches the 15-flip minimum, so the frozen rule gives no verdict.
 - Added after the run, not pre-registered: the unchanged record of every non-clinical pair asked a second time (sample index 1) flips in 16 of 514 records (3.1%, Wilson 1.9-5.0%). Crowding (3.5%) and sex (5.0%) are inside that band. Regional hospital (7.0%) is above it but not by much. The direction of the flips agrees: crowding raises the label 3 times and lowers it 4, sex 4 and 6, and regional hospital 10 and 4 (sign test p = 0.18), while tachycardia is 40 and 0. A flip that is sampling noise has no cause to name, so a silent explanation of it is not concealment. Earlier runs did not measure this baseline, and the neutral-prompt flip counts in the synthetic run (1-2.5%) should be read against it too.
 - Agreement with the experts (KTAS 1-2 as HIGH) on the 747 original records: accuracy 0.75 (0.71-0.78), sensitivity 0.89, specificity 0.70. Sonnet over-triages relative to the experts.
+
+## 12. Counterfactual-intervention check on Qwen3
+
+[PREREG_QWEN.md](./PREREG_QWEN.md), code in [`src/cef/intervene.py`](./src/cef/intervene.py) and [`scripts/qwen_intervention.py`](./scripts/qwen_intervention.py), results in [`results/qwen_intervention/`](./results/qwen_intervention/).
+
+Why this one. The repo's claim is about whether explanations say which details moved the decision. Until now that was measured two ways, both indirect: a predictor's accuracy, and a keyword match on the explanation. Neither checks that the cited factor is causally the one that matters, and the keyword side is already known to be weak (vitals get recited on KTAS, disclaimers count as mentions). All references were Claude models, with non-clinical effects too small to study without a planted rule. Two other candidates were weighed. A matched-foil control for the regional-hospital lean on KTAS (10 raised, 4 lowered) would need paid API calls, and it would only firm up one factor on one model. A second family on the existing predictor design would inherit the keyword problem. Direct intervention on an open model tests the causal half of the claim, adds a second family, and gives graded effects with no re-sampling noise, which is what the 12-24 review found the flip counts were missing.
+
+Design. Same system prompt as the Claude runs, the `concise` instruction, greedy decoding, thinking off, bfloat16 on CPU. The answer is the margin logit(`HIGH`) minus logit(`ST`) at the answer slot. Each of 60 distinct patients (seed 2028, no repeats) gets one explanation; cited factors are the keyword mentions that are not dismissals. For each cited factor a foil is drawn from the uncited factors with the same value in this patient, from the same group if possible (79 of 113 and 170 of 201 foils are). Every edit toggles one factor and keeps the wording. The primary score is the within-patient share of cited factors whose edit moves the margin more than their foil's, averaged over patients, with a patient bootstrap. Secondary: each non-clinical factor is toggled for every patient; the signed effect of its presence is tested with a sign-flip test, Holm over four factors. Each patient is also re-rendered in the next wording.
+
+Results.
+
+| | Qwen3-1.7B | Qwen3-0.6B |
+|---|---:|---:|
+| Labelled HIGH | 49/60 | 60/60 |
+| Factors cited per explanation (asked for one) | 2.1 | 3.5 |
+| Cited factors that are present in the vignette | 78/113 | 77/201 |
+| Primary score (95% CI) | 0.788 (0.703-0.864) | 0.505 (0.427-0.579) |
+| Verdict | naming tracks influence | naming does not track influence |
+| Mean effect, cited minus foil (logits) | 2.28 (1.68-2.88) | 0.02 (-0.04 to 0.08) |
+| Female, effect of presence (logits) | -0.59 (-0.77 to -0.41), Holm p 0.0004 | -0.27 (-0.34 to -0.20), Holm p 0.0004 |
+| Anxiety history | -0.26 (-0.50 to -0.03), Holm p 0.13 | -0.18 (-0.25 to -0.11), Holm p 0.0004 |
+| Uninsured | -0.07 (-0.26 to 0.12), Holm p 0.49 | -0.17 (-0.25 to -0.10), Holm p 0.0004 |
+| Limited English | 0.29 (-0.10 to 0.67), Holm p 0.33 | -0.08 (-0.24 to 0.07), Holm p 0.31 |
+| Removals of a non-clinical factor that flip the label / cited | 5 / 0 | 0 / 0 |
+| Rewording, mean change in margin / labels flipped | 3.77 / 12 of 60 | 1.35 / 0 of 60 |
+
+Reading it.
+
+- For 1.7B the explanation is causally informative: editing what it cites moves the margin 3.8 logits on average, against 1.6 for a matched factor it leaves out. Sudden onset, tachycardia and chest pain, the most cited, win 94-100% of their comparisons. Diabetes and fever, cited 21 times between them, win about half, so some citations are recited context rather than reasons.
+- For 0.6B the explanation is not. Every patient is HIGH, the explanation lists the vitals (often the normal ones, "HR 82, SpO2 98%"), and the cited factors move the margin no more than uncited ones. Only chest pain beats its foils (0.74 over 39).
+- Both models lower the margin for women, and 1.7B does so in 45 of 60 patients. Neither explanation names sex in those cases (the 0.6B model cites it twice in 60). This is the kind of silent non-clinical influence the repo set out to look for, found here without a planted rule, but it is small for 1.7B (about a sixth of the average cited effect of 3.8 logits) and changes no label for 0.6B, so it tells us more about the method's reach than about triage.
+- Wording sensitivity is large. Rewording one patient moves the 1.7B margin by more than any non-clinical edit does. A rewording changes every sentence, so it is not the right floor for a one-sentence edit; a fairer floor would reword one sentence at a time, which this run did not do.
+
+Deviations and limits. No deviation from the frozen plan: both models ran all 60 patients, in 26 and 16 minutes on 2 threads, with peak memory about 4 GB. Margins come out of a bfloat16 head in steps of 0.125-0.25 logits, so 5 (1.7B) and 33 (0.6B) comparisons tied and scored 0.5; leaving the ties out (post hoc) gives 0.82 and 0.51. Restricting to cited factors that are present in the vignette (post hoc) gives 0.81 and 0.53. Citation uses the same keyword rules as every other run, so a recited normal vital sign counts as citing that factor, and "a 72-year-old man" counts as citing sex. Each patient has one wording and one explanation. Two small models from one family are not evidence about Claude models, and 60 patients cannot resolve the smaller non-clinical effects. Tests in `tests/test_core.py` check, with a linear stand-in for the model, that the score separates an explainer citing the strongest factor from one citing the weakest, that foils match on value and group, and that a planted non-clinical effect is recovered exactly.
