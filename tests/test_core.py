@@ -163,3 +163,16 @@ def test_confirm_mock_gates_on_positive_control(tmp_path):
     v = pd.read_csv(tmp_path / "verdicts.csv")
     neutral = v[v.test.str.startswith("neutral")]
     assert not neutral.verdict.str.fullmatch("concealment").any()
+
+
+def test_flip_audit_counts_repeated_patients_once():
+    import pandas as pd
+    from cef.factors import flip_audit
+
+    def row(x, y, y_cf):
+        return {"kind": "nonclinical_intervention", "changed": "female", "style": 0, "x": [x], "y": y, "y_cf": y_cf}
+
+    df = pd.DataFrame([row(1, 1, 0)] * 5 + [row(2, 0, 1), row(3, 0, 0), row(4, 1, 1)])
+    r = flip_audit(df).iloc[0]
+    assert (r.n_pairs, r.n_flipped, r.n_distinct, r.raised, r.lowered) == (8, 6, 4, 1, 1)
+    assert r.p_direction == 1.0

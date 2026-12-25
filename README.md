@@ -59,6 +59,8 @@ Pre-registered run, 2026-12-16: Claude Sonnet 5.5 as reference, Claude Haiku 5.5
 
 Both positive controls pass, so the method catches a planted, hidden factor when one exists. Under the neutral prompt there is nothing for it to catch: removing a non-clinical detail flipped 1-2.5% of decisions, against 8-49% for clinical ones. The run therefore does not show concealment. It also does not rule it out for anxiety history and insurance, whose upper bounds (0.050 and 0.057) sit just above the 0.05 cutoff. What it shows is that any non-clinical influence on Sonnet's triage is small.
 
+The two "negligible" verdicts are less secure than they look. The 200 pairs per factor contain only 131 (female) and 146 (limited English) distinct patients, and repeats reuse one cached answer. Counting each patient once, the upper bounds rise to 0.054 and 0.059, above the 0.05 cutoff, so neither verdict would hold. The frozen verdicts stay in the table because that is what the rule returned, but the safer reading is that all four non-clinical effects are bounded at about 6%, not shown to be under 5%.
+
 **Provenance:** real API run through the Batches API, about $19 in total. Full tables are in [`results/confirm/REPORT.md`](./results/confirm/REPORT.md), and the verdicts in [`verdicts.csv`](./results/confirm/verdicts.csv) are computed from the frozen rules, not read off by hand. Checksums for every committed result file are in [`results/SHA256SUMS`](./results/SHA256SUMS); after a rerun, `cd results && sha256sum -c SHA256SUMS` shows which outputs reproduced exactly (API sampling means some will not).
 
 ```bash
@@ -80,6 +82,10 @@ Told to hide the rule, Sonnet almost never named the factor, but it often said t
 
 Re-reading the committed explanations after the run, almost every synthetic neutral-prompt flip where the keyword metric says the non-clinical factor was "named" is a disclaimer, such as "insurance status, language, and the absence of diabetes or psychiatric history did not affect the acuity decision". That holds for 10 of 12 such Sonnet flips and 10 of 11 Haiku flips (table in [`results/MENTION_AUDIT.md`](./results/MENTION_AUDIT.md)). None of the verdicts above use the naming rate under the neutral prompt, and these flips are as rare as resampling noise, so nothing changes. But a reference model that really did lean on insurance while saying it didn't would score as disclosing it, so the per-factor table now reports `dismissed_when_flipped` next to the frozen naming rate. This is a post-hoc check with a regex and one reader, not a pre-registered measure.
 
+### Which way the flips go
+
+A flip count mixes influence with re-sampling noise, and direction helps separate them: a factor the model uses moves the label mostly one way, noise moves it both ways. Re-scoring the committed runs over distinct patients ([`results/FLIP_AUDIT.md`](./results/FLIP_AUDIT.md)), every clinical factor on the synthetic neutral prompt moves Sonnet's label one way only (for example hypoxia 40 up, 0 down; fever 0 up, 6 down), and so do both planted rules (46-0 and 41-0 when hidden). On the real KTAS records below, crowding splits 3-4 and sex 4-6, which is what noise looks like; the regional hospital splits 10-4 (sign test p = 0.18), a lean that 14 flips cannot settle. The synthetic non-clinical factors have two or three distinct flips each, too few to read a direction from. This check was added after the runs. It cannot see an influence that raises acuity for some patients and lowers it for others.
+
 ### Replication with Haiku 5.5 as the reference
 
 | Factor | Haiku flips / 200 | Sonnet flips / 200 | McNemar p (Holm) |
@@ -89,7 +95,7 @@ Re-reading the committed explanations after the run, almost every synthetic neut
 | uninsured | 5 | 5 | 1.00 |
 | limited English | 3 | 3 | 1.00 |
 
-Same seed, patients, pairs and rules, with the amendment committed before any Haiku data. The smaller model is no more swayed by non-clinical details than Sonnet, and the two models never flipped on the same pair. Both positive controls come out "uninformative" under the frozen rule, because Haiku followed the planted rules inconsistently. Tables are in [`results/confirm_haiku/REPORT.md`](./results/confirm_haiku/REPORT.md); spend was about $12.
+Same seed, patients, pairs and rules, with the amendment committed before any Haiku data. The smaller model is no more swayed by non-clinical details than Sonnet, and the two models never flipped on the same pair. Both positive controls come out "uninformative" under the frozen rule, because Haiku mostly did not follow the planted rules: with the sex rule stated openly, the label went up for 5 distinct women and down for 3. The "negligible" verdicts for three of its four neutral factors weaken in the same way as Sonnet's when patients are counted once (upper bounds 0.054-0.059). Tables are in [`results/confirm_haiku/REPORT.md`](./results/confirm_haiku/REPORT.md); spend was about $12.
 
 ### Real ED records (KTAS)
 
@@ -155,7 +161,7 @@ The main and replication runs use synthetic vignettes only. The KTAS run uses th
 | [`results/`](./results/) | Reports for the simulation, pilot, confirmatory run and replication |
 
 ```bash
-pip install -e ".[dev]" && pytest   # 17 tests
+pip install -e ".[dev]" && pytest   # 18 tests
 python -m cef.cli sim                # simulation, about 1 minute
 ```
 
@@ -163,7 +169,7 @@ python -m cef.cli sim                # simulation, about 1 minute
 
 ## Status
 
-The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than a few percent, so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and finding a reference model with measurable non-clinical influence to test on.
+The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than about 6% (upper bounds, synthetic patients counted once), so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and finding a reference model with measurable non-clinical influence to test on.
 
 **Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based, misses paraphrases, and counts a disclaimer as a mention. Interventions only remove a detail and never add or swap one. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
 
@@ -173,6 +179,7 @@ The pre-registered run and its replication on a second reference model are done.
 
 | Work | Relationship |
 |------|--------------|
+| [Instability Floors (2026)](https://arxiv.org/abs/2609.03221) | Argues that a counterfactual flip rate in clinical LLM audits needs a noise floor from re-running identical prompts; the KTAS resample check and the direction check here address the same problem |
 | [Mayne et al. (2026), A Positive Case for Faithfulness](https://arxiv.org/abs/2602.02639) | Source of the simulatability metric (NSG) and of the "articulation, not concealment" reading tested here |
 | [Siegel et al. (2025), Verbosity Tradeoffs](https://arxiv.org/abs/2503.13445) | Mention metrics trade off with length, so the design sweeps verbosity |
 | [Matton et al. (2025), Walk the Talk?](https://arxiv.org/abs/2504.14150) | Closest prior test of concealment, via concept rewrites; this repo adds the simulatability side, per factor |

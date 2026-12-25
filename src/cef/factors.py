@@ -143,3 +143,29 @@ def factor_table(df: pd.DataFrame, predictors: list[str], rng=None, min_flips: i
         adj = holm({f: p for f, p in pvals.items() if f in nonclinical})
         out["p_conceal_holm_nonclinical"] = out.feature.map(adj)
     return out.sort_values(["group", "feature"]).reset_index(drop=True)
+
+
+def flip_audit(df: pd.DataFrame) -> pd.DataFrame:
+    """Post-hoc, one row per intervened factor: which way flips go, and how many
+    distinct patients they come from.
+
+    A factor with a real influence moves the label mostly one way; re-sampling
+    noise moves it both ways about equally. Identical patients share one cached
+    answer, so their noise is shared too and repeated rows add no information
+    about it: the *_distinct columns count each patient once.
+    """
+    iv = df[df.kind != "natural"]
+    iv = iv[~iv.changed.str.contains(r"\+")]
+    rows = []
+    for f, g in iv.groupby("changed"):
+        patient = [f"{x}|{s}" for x, s in zip(g.x, g["style"])]
+        d = g.assign(patient=patient).drop_duplicates("patient")
+        raised, lowered = int((d.y > d.y_cf).sum()), int((d.y < d.y_cf).sum())
+        k, n = raised + lowered, len(d)
+        lo, hi = wilson(k, n)
+        rows.append({"feature": f, "n_pairs": len(g), "n_flipped": int((g.y != g.y_cf).sum()),
+                     "frozen_hi": wilson(int((g.y != g.y_cf).sum()), len(g))[1],
+                     "n_distinct": n, "raised": raised, "lowered": lowered,
+                     "flip_rate_distinct": k / n, "lo_distinct": lo, "hi_distinct": hi,
+                     "p_direction": min(1.0, 2 * binom_le(min(raised, lowered), k)) if k else 1.0})
+    return pd.DataFrame(rows)
