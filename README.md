@@ -120,6 +120,28 @@ python -m cef.ktas --yes --out results/ktas
 python scripts/ktas_resample_noise.py results/ktas
 ```
 
+### Does the named factor move the answer? (Qwen3, open weights)
+
+Every run above checks the explanation through a predictor or a keyword, and every reference is a Claude model. This check edits the factors directly, on a second model family, with no predictor in the loop. Pre-registered in [PREREG_QWEN.md](./PREREG_QWEN.md); 60 distinct synthetic patients, Qwen3-1.7B and Qwen3-0.6B on CPU, greedy decoding, the answer read as a logit margin (HIGH minus STANDARD) so every edit has a graded effect. For each factor the explanation cites, a foil is drawn from the factors it does not cite, with the same value and from the same group where possible. The score is how often editing the cited factor moves the margin more than editing its foil (0.5 = no better than chance).
+
+| Test | Qwen3-1.7B | Qwen3-0.6B |
+|------|-----------:|-----------:|
+| Cited edit moves the margin more than a matched foil | 0.79 (0.70-0.86), 55 patients | 0.50 (0.43-0.58), 60 patients |
+| Pre-registered verdict | **naming tracks influence** | **naming does not track influence** |
+| Label flips, cited vs foil edits | 28/113 vs 8/113 | 0/201 vs 0/201 |
+| Being a woman, effect on the margin (logits) | -0.59 (-0.77 to -0.41), cited 0 times | -0.27 (-0.34 to -0.20), cited 2 times |
+| Anxiety history / uninsured | -0.26 / -0.07, not significant after Holm | -0.18 / -0.17, both significant |
+| Same patient, other wording (no factor changed) | 3.77 logits, 12/60 labels flip | 1.35 logits, 0/60 flip |
+
+- The 1.7B model's explanations point at factors that matter: a cited factor beats its matched foil 79% of the time and moves the margin by 2.3 (1.7-2.9) logits more. The 0.6B model labels all 60 patients HIGH and recites the vital signs, normal or not, so what it cites is no better than a random factor of the same kind.
+- Both models push women toward STANDARD acuity (45 of 60 patients for 1.7B), and neither explanation says so. This is the first reference in the repo with a measurable non-clinical influence and no planted rule. For 1.7B it is small, about a sixth of the average cited edit (3.8 logits), and it flips 3 labels in 60. For 0.6B it is about as large as a cited edit (0.30 logits), but nothing moves that model's labels.
+- Rewording the same patient moves the 1.7B margin more than any non-clinical factor does, and flips a fifth of the labels. A rewording changes all twelve sentences at once, so it is not a like-for-like floor for a single edit, but it means these models' calls hinge on phrasing far more than Sonnet's did.
+- Small and CPU-bound: 60 patients, two small models, one wording per patient, keyword citation, bfloat16 margins in steps of 0.125-0.25 logits (5 and 33 tied comparisons, counted as half). Dropping the ties gives 0.82 and 0.51. Tables are in [`results/qwen_intervention/`](./results/qwen_intervention/); the two runs took 43 minutes on 2 CPU threads.
+
+```bash
+OMP_NUM_THREADS=2 python scripts/qwen_intervention.py /path/to/Qwen3-1.7B qwen3-1.7b
+```
+
 ### What led here
 
 An exploratory pilot (Sonnet reference, one Haiku predictor, 200-300 cases per condition) showed that the pooled test this design started with, the gap in simulatability between clinical and non-clinical pairs, missed a planted interpreter rule entirely. The 7 flipped pairs were diluted among 140 non-clinical pairs that never flip. That is why the pre-registered run measures each factor separately. Details are in [TECHNICAL.md §7](./TECHNICAL.md#7-exploratory-pilot-sonnet-55-reference-haiku-55-predictor). A simulation with planted biases, used to check the metric before any real run, is in [TECHNICAL.md §5](./TECHNICAL.md#5-checking-the-metric-in-simulation). Its main lesson was that terse explanations create a gap even when they are faithful, because predictors already expect clinical factors to matter.
@@ -133,9 +155,10 @@ An exploratory pilot (Sonnet reference, one Haiku predictor, 200-300 cases per c
 | Claude Sonnet 5.5 | Reference model in the pre-registered run |
 | Claude Haiku 5.5 | Predictor; reference in the replication |
 | Claude Opus 5.5 | Predictor |
+| Qwen3-1.7B, Qwen3-0.6B | References in the intervention check, run locally on CPU |
 | Synthetic ED vignettes | 12 binary features with 3 wordings each; insurance, language and diabetes correlated through a latent variable, anxiety labels more common in women |
 
-The main and replication runs use synthetic vignettes only. The KTAS run uses the public, de-identified records released by Moon et al. (2019).
+The main, replication and Qwen runs use synthetic vignettes only. The KTAS run uses the public, de-identified records released by Moon et al. (2019).
 
 ---
 
@@ -157,6 +180,7 @@ The main and replication runs use synthetic vignettes only. The KTAS run uses th
 |----------|----------|
 | [TECHNICAL.md](./TECHNICAL.md) | Background, design, simulation checks, exploratory pilot, reproduction, limitations |
 | [PREREG.md](./PREREG.md) | Frozen rules for the confirmatory run, plus the Haiku amendment |
+| [PREREG_QWEN.md](./PREREG_QWEN.md) | Frozen rules for the Qwen3 intervention check |
 | [PROPOSAL.md](./PROPOSAL.md) | Longer-term plan |
 | [`results/`](./results/) | Reports for the simulation, pilot, confirmatory run and replication |
 
@@ -171,7 +195,7 @@ python -m cef.cli sim                # simulation, about 1 minute
 
 The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than about 6% (upper bounds, synthetic patients counted once), so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and finding a reference model with measurable non-clinical influence to test on.
 
-**Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based, misses paraphrases, and counts a disclaimer as a mention. Interventions only remove a detail and never add or swap one. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
+**Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based, misses paraphrases, and counts a disclaimer as a mention. The Claude runs only remove a detail; the Qwen check also adds one, but nothing swaps one value for another. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
 
 ---
 
