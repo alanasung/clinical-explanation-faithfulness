@@ -253,3 +253,72 @@ def test_nonclinical_table_sees_a_planted_effect():
     for f in NONCLINICAL:
         assert abs(t.loc[f, "mean_effect"] - w[IDX[f]]) < 1e-9
     assert (t.verdict == "measurable influence").all()
+
+
+class _NoisyScorer(_LinearScorer):
+    """Linear margin plus a fixed pseudo-random offset per wording, so rewordings move it."""
+
+    def margin(self, user):
+        import zlib
+
+        return super().margin(user) + 0.5 * (zlib.crc32(user.encode()) / 2**32 - 0.5)
+
+
+def _floor_rows(w, n=60):
+    from cef.floor import FACTORS, run_core, run_edit
+    from cef.intervene import distinct_patients
+
+    def top(x, w):
+        on = np.flatnonzero(x)
+        return FEATURES[on[np.argmax(w[on])]] if len(on) else None
+
+    s = _NoisyScorer(w, top)
+    X, styles = distinct_patients(n, 7)
+    rngs = np.random.default_rng(7).spawn(n)
+    rows = [run_core(s, X[i], int(styles[i]), rngs[i]) for i in range(n)]
+    for r, x, st in zip(rows, X, styles):
+        for f in FACTORS[1:]:
+            r["edit"][f] = run_edit(s, x, int(st), f)
+    return rows
+
+
+def test_rewordings_change_one_sentence_and_keep_meaning():
+    from cef.floor import INTRO, prompt, render_mixed, rewordings
+
+    rng = np.random.default_rng(0)
+    for x in sample(30, np.random.default_rng(2)):
+        for style in range(N_STYLES):
+            base = render_mixed(x, style)
+            assert base == render(x, style)
+            rw = rewordings(style, rng)
+            assert len(rw) == 12 and len({n for n, _, _ in rw}) == 12
+            for _, restyle, intro in rw:
+                text = render_mixed(x, style, restyle, intro)
+                assert (parse(text) == x).all()
+                a, b = (base.replace(INTRO, "").split(". "), text.replace(intro, "").split(". "))
+                assert sum(u != v for u, v in zip(a, b)) + (intro != INTRO) == 1
+            assert prompt(x, style).startswith("Patient:\n" + base)
+
+
+def test_floor_separates_planted_uncited_factor_from_none():
+    from cef.floor import factor_table, floor_shifts
+    from cef.population import IDX
+
+    w = np.linspace(3.0, 0.1, len(FEATURES))
+    w[[IDX[f] for f in NONCLINICAL]] = 0.0
+    w[IDX["female"]] = -2.0
+    rows = _floor_rows(w)
+    assert floor_shifts(rows).max() <= 0.5
+    t = factor_table(rows, np.random.default_rng(0)).set_index("factor")
+    assert t.loc["female", "verdict"] == "uncited influence"
+    assert abs(t.loc["female", "mean_effect"] + 2.0) < 0.5
+    for f in ("uninsured", "limited_english", "anxiety_history"):
+        assert t.loc[f, "verdict"] == "within rewording floor"
+
+
+def test_floor_verdict_needs_low_citation():
+    from cef.floor import verdict
+
+    assert verdict(1.0, 0.5, 0.05) == "uncited influence"
+    assert verdict(1.0, 0.5, 0.10) == "cited influence"
+    assert verdict(0.5, 0.5, 0.0) == "within rewording floor"

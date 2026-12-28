@@ -1,0 +1,2 @@
+model,floor,floor_lo,floor_hi,mean,median,n_shifts,n_patients,label_flips
+qwen3-1.7b,3.75,3.5,4.0,1.2478298611111112,1.0,1440,120,81
