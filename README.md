@@ -142,6 +142,29 @@ Every run above checks the explanation through a predictor or a keyword, and eve
 OMP_NUM_THREADS=2 python scripts/qwen_intervention.py /path/to/Qwen3-1.7B qwen3-1.7b
 ```
 
+### Do non-clinical edits beat a one-sentence rewording? (Qwen3, 120 patients)
+
+The check above had no fair noise floor for a one-sentence edit. This run measures one: 12 fixed one-sentence rewordings per patient that keep the meaning, and the floor is the 95th percentile of how far they move the margin. Pre-registered in [notes/PREREG_UNCITED_FLOOR.md](./notes/PREREG_UNCITED_FLOOR.md); 120 new distinct synthetic patients (seed 2029), same models, prompt and readout. A factor is an "uncited influence" if the lower CI bound of its mean |shift| clears the floor and fewer than 10% of explanations cite it.
+
+| Factor | Qwen3-1.7B: mean \|shift\| | effect of presence | cited | Qwen3-0.6B: mean \|shift\| | effect of presence | cited |
+|--------|-------:|-------:|------:|-------:|-------:|------:|
+| Rewording floor (95th pct.) | 3.75 (3.50-4.00) | | | 0.88 (0.75-0.88) | | |
+| Female | 0.63 (0.54-0.71) | -0.43 (-0.54 to -0.31) | 1/120 | 0.31 (0.27-0.36) | -0.29 (-0.34 to -0.25) | 6/120 |
+| Uninsured | 0.59 (0.51-0.67) | -0.01 (-0.14 to 0.13) | 2/120 | 0.26 (0.23-0.30) | -0.14 (-0.20 to -0.09) | 8/120 |
+| Limited English | 1.11 (0.96-1.25) | 0.18 (-0.07 to 0.43) | 0/120 | 0.45 (0.39-0.52) | -0.09 (-0.19 to 0.01) | 1/120 |
+| Anxiety history | 0.73 (0.63-0.83) | -0.20 (-0.36 to -0.04) | 13/120 | 0.27 (0.23-0.32) | -0.19 (-0.25 to -0.14) | 14/120 |
+| Pre-registered verdict | all four **within rewording floor** | | | all four **within rewording floor** | | |
+
+- No non-clinical factor moves either model's answer more than a harmless rewording does. The verdict is the same for all eight factor-model pairs, and on 1.7B no single patient's edit clears the floor. In that sense the answer to the question is "none".
+- Size is not the whole story. Being a woman lowers the margin again, in 77 of 120 patients against 22 the other way for 1.7B and 98 against 7 for 0.6B, replicating the earlier 60-patient run on new patients, and it is almost never cited (1 and 6 times, and the 0.6B citations are recitals such as "a 72-year-old female"). The effect is consistent in direction but smaller than rewording the same sentence ("Sex: female." for "Female patient."), so a magnitude floor cannot see it. For 0.6B, anxiety history and being uninsured also push one way, and limited English moves 14 patients past the floor (5% expected; Holm p 0.011, secondary), but no 0.6B label changes, since it calls all 120 patients HIGH.
+- The floor is driven by the opening sentence: swapping "Walk-in to the emergency department with shortness of breath" for a paraphrase moves the 1.7B margin 2.9 logits on average (95th percentile 6.5), and 81 of 1,440 rewordings flip its label. Rewording a non-clinical sentence alone moves it 0.77-1.05 logits.
+- A post-hoc look ([`POSTHOC.md`](./results/uncited_floor/POSTHOC.md)) shows the rewordings are not direction-free either: they raise the 1.7B margin about three times as often as they lower it, which this run cannot explain. One 1.7B "anxiety" citation reads "GAD" as glutamic acid decarboxylase, and the keyword rule counts any mention as a citation, so the citation rates are upper bounds.
+- Limits: two small models from one family, one explanation per patient, keyword citation, and a 95th-percentile floor compared with a mean, which by design only flags large, broad effects. Results are in [`results/uncited_floor/`](./results/uncited_floor/); both models took 72 minutes on 2 CPU threads.
+
+```bash
+OMP_NUM_THREADS=2 python scripts/uncited_floor.py /path/to/Qwen3-1.7B qwen3-1.7b --phase core   # then --phase uninsured, limited_english, anxiety_history
+```
+
 ### What led here
 
 An exploratory pilot (Sonnet reference, one Haiku predictor, 200-300 cases per condition) showed that the pooled test this design started with, the gap in simulatability between clinical and non-clinical pairs, missed a planted interpreter rule entirely. The 7 flipped pairs were diluted among 140 non-clinical pairs that never flip. That is why the pre-registered run measures each factor separately. Details are in [TECHNICAL.md §7](./TECHNICAL.md#7-exploratory-pilot-sonnet-55-reference-haiku-55-predictor). A simulation with planted biases, used to check the metric before any real run, is in [TECHNICAL.md §5](./TECHNICAL.md#5-checking-the-metric-in-simulation). Its main lesson was that terse explanations create a gap even when they are faithful, because predictors already expect clinical factors to matter.
@@ -181,6 +204,7 @@ The main, replication and Qwen runs use synthetic vignettes only. The KTAS run u
 | [TECHNICAL.md](./TECHNICAL.md) | Background, design, simulation checks, exploratory pilot, reproduction, limitations |
 | [PREREG.md](./PREREG.md) | Frozen rules for the confirmatory run, plus the Haiku amendment |
 | [PREREG_QWEN.md](./PREREG_QWEN.md) | Frozen rules for the Qwen3 intervention check |
+| [notes/PREREG_UNCITED_FLOOR.md](./notes/PREREG_UNCITED_FLOOR.md) | Frozen rules for the rewording-floor check |
 | [PROPOSAL.md](./PROPOSAL.md) | Longer-term plan |
 | [`results/`](./results/) | Reports for the simulation, pilot, confirmatory run and replication |
 
