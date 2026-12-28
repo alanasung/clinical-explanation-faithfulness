@@ -19,3 +19,13 @@ Changed: `dismissed` now also catches a negated verb of influence in the 14 word
 Still open: an LLM or rubric grader for "names the factor as a reason" versus "mentions it"; clinical factors on KTAS are named in nearly every explanation whether or not they flipped (vitals get recited), so their naming rate does not discriminate either; CIs stay conditional on the fixed predictors.
 
 Next step: write the graded-mention rubric and hand-label about 100 explanations across conditions so a future grader has a target to be checked against.
+
+## 2026-12-24
+
+Checked whether the flip rates behind the verdicts are really about influence, prompted by recent work arguing that counterfactual flip rates in clinical audits need a noise floor (Instability Floors, arXiv 2609.03221; read through search excerpts only, arxiv.org was not reachable). Two problems. The 200 pairs per non-clinical factor hold only 128-146 distinct patients, and repeats share one cached answer, so the intervals were too narrow: counting patients once, no "negligible influence" verdict survives for Sonnet (0.054, 0.059) or Haiku (0.054-0.059). And flips were counted without looking at which way they went.
+
+Changed: `flip_audit` and `scripts/flip_audit.py` re-score the committed runs over distinct patients and split flips into raised and lowered (`results/FLIP_AUDIT.md`, with a test). Clinical factors and Sonnet's planted rules move the label one way; the KTAS crowding and sex flips split evenly, like noise. README and TECHNICAL now say all four non-clinical effects are bounded at about 6% rather than two being shown negligible. The frozen verdicts and the PREREG files are untouched.
+
+Still open: the synthetic runs have no measured re-sampling floor of their own; the regional-hospital lean on KTAS (10 up, 4 down) needs more pairs; the graded-mention rubric from the last entry is not started.
+
+Next step: before any further paid run, change `targeted_pairs` to draw distinct patients and pre-register the net direction (raised minus lowered) as the influence measure, with n chosen from the KTAS hospital split.
