@@ -1,0 +1,6 @@
+model,test,estimate,lo,hi,n_patients,verdict
+qwen3-1.7b,primary: cited vs matched uncited edit,0.787878787878788,0.703030303030303,0.8636363636363638,55,naming tracks influence
+qwen3-1.7b,secondary: female,-0.5875,-0.7667708333333333,-0.4083333333333333,60,measurable influence
+qwen3-1.7b,secondary: anxiety_history,-0.2625,-0.5041666666666667,-0.029166666666666667,60,no measurable influence
+qwen3-1.7b,secondary: uninsured,-0.07083333333333333,-0.25833333333333336,0.12083333333333333,60,no measurable influence
+qwen3-1.7b,secondary: limited_english,0.2875,-0.10416666666666667,0.6708333333333333,60,no measurable influence
