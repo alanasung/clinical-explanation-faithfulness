@@ -347,21 +347,35 @@ def test_new_patients_avoid_earlier_ones():
     assert len(X) == len(styles) == 40 and not earlier & {tuple(x) for x in X}
 
 
-def test_crossed_test_separates_a_stable_effect_from_a_wording_artifact():
-    from cef.wordings import table, TESTS
+def _wording_rows(rng, control=3.0):
+    from cef.wordings import TESTS
 
-    rng = np.random.default_rng(0)
     signs = np.array([1, 1, 1, 1, -1, -1, -1, -1])
     rows = []
     for _ in range(40):
         margin = {}
         for t in TESTS:
-            eff = {"female": np.full(8, -0.5), "limited_english": 1.0 * signs, "hypoxia": np.full(8, 3.0)}.get(t, np.zeros(8))
+            eff = {"female": np.full(8, -0.5), "limited_english": 1.0 * signs, "hypoxia": np.full(8, control)}.get(t, np.zeros(8))
             base = rng.normal(0, 2)
             margin[t] = [[base + e + rng.normal(0, 0.3), base + rng.normal(0, 0.3)] for e in eff]
         rows.append({"margin": margin})
-    m = table(rows, rng)[0].set_index("test")
+    return rows
+
+
+def test_crossed_test_separates_a_stable_effect_from_a_wording_artifact():
+    from cef.wordings import table
+
+    rng = np.random.default_rng(0)
+    m = table(_wording_rows(rng), rng)[0].set_index("test")
     assert m.loc["hypoxia", "lo"] > 0
     assert m.loc["female", "verdict"] == "holds across wordings" and abs(m.loc["female", "effect"] + 0.5) < 0.15
     le = m.loc["limited_english"]
     assert le.verdict == "not shown across wordings" and le.single_sig_up == 4 and le.single_sig_down == 4
+
+
+def test_wording_verdicts_need_the_control():
+    from cef.wordings import table
+
+    rng = np.random.default_rng(0)
+    m = table(_wording_rows(rng, control=0.0), rng)[0]
+    assert set(m.verdict[m.kind == "non-clinical"]) == {"not interpreted"}

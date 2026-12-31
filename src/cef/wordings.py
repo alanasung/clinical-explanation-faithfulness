@@ -135,4 +135,6 @@ def table(rows: list[dict], rng: np.random.Generator) -> tuple[pd.DataFrame, pd.
     nc = m[m.kind == "non-clinical"]
     m["p_holm"] = m.test.map(holm(dict(zip(nc.test, nc.p))))
     m["verdict"] = np.where(m.p_holm.isna(), "", np.where(m.p_holm < ALPHA, "holds across wordings", "not shown across wordings"))
+    if not (m.lo[m.test == CONTROL] > 0).all():
+        m.loc[m.kind == "non-clinical", "verdict"] = "not interpreted"
     return m, pd.DataFrame(single)
