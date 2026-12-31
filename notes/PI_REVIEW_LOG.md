@@ -29,3 +29,13 @@ Changed: `flip_audit` and `scripts/flip_audit.py` re-score the committed runs ov
 Still open: the synthetic runs have no measured re-sampling floor of their own; the regional-hospital lean on KTAS (10 up, 4 down) needs more pairs; the graded-mention rubric from the last entry is not started.
 
 Next step: before any further paid run, change `targeted_pairs` to draw distinct patients and pre-register the net direction (raised minus lowered) as the influence measure, with n chosen from the KTAS hospital split.
+
+## 2026-12-30
+
+Checked the Qwen3 sections added since the last entry, which report an uncited sex effect in both models. Each patient was scored in one of three wordings and the intervals resample patients only, so they do not cover phrasing (Judd, Westfall and Kenny 2012 on treating stimuli as a sample). Splitting the committed run by wording, limited English and anxiety history change sign between sentences on 1.7B. Related: Pandya, Bose and Joshi (arXiv 2604.22063) on irrelevant details moving psychiatric risk scores, read through search summaries only because arxiv.org was not reachable.
+
+Changed: pre-registered and ran every detail in 8 wordings on 40 new patients, with an oxygen control and three placebo details. On 1.7B the sex effect holds (-0.41, Holm p 0.038) and the other three do not. On 0.6B the oxygen control fails, so nothing is interpreted, and the README now says the earlier 0.6B effects should be read as responses to words. Tested one wording at a time, 9 of 24 placebo comparisons on 1.7B come out significant. Also declared scipy, which compare_refs already imported, and corrected the test count.
+
+Still open: the Claude results use three wordings per factor and one per pair, so the same question applies to them, though their flips are too rare for it to matter yet; the graded-mention rubric is not started; the sex result rests on one small model.
+
+Next step: repeat the crossed design with sex, the control and the placebos on a 4B model, and widen the placebo set so the largest placebo effect can serve as a reference distribution.

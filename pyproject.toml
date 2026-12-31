@@ -7,7 +7,7 @@ name = "cef"
 version = "0.1.0"
 description = "Do clinical self-explanations hide what moved the decision? Stratified counterfactual simulatability."
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "matplotlib", "tabulate"]
+dependencies = ["numpy", "pandas", "scipy", "matplotlib", "tabulate"]
 
 [project.optional-dependencies]
 llm = ["anthropic"]
