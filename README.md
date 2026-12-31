@@ -165,6 +165,31 @@ The check above had no fair noise floor for a one-sentence edit. This run measur
 OMP_NUM_THREADS=2 python scripts/uncited_floor.py /path/to/Qwen3-1.7B qwen3-1.7b --phase core   # then --phase uninsured, limited_english, anxiety_history
 ```
 
+### Does the sex effect survive other wordings? (Qwen3, with placebos)
+
+The two checks above gave each patient one wording and resampled patients only, so their intervals do not cover how the detail was phrased. Split by wording, the earlier 1.7B run already looks shaky: limited English moves the margin by +1.31, +0.47 or -1.09 depending on the sentence. This run writes every detail in 8 wordings for each of 40 new patients, treats patients and wordings both as samples, and puts three placebo details (handedness, registration desk, coat colour) through the same test. Pre-registered in [notes/PREREG_WORDINGS.md](./notes/PREREG_WORDINGS.md).
+
+| Qwen3-1.7B, effect on the margin (logits) | Mean (95% CI) | Range over wordings | Wordings significant alone (up / down) | Pre-registered verdict |
+|------|------:|------:|------:|------|
+| Female | -0.41 (-0.69 to -0.14) | -0.74 to 0.08 | 0 / 6 | **holds across wordings** (Holm p 0.038) |
+| Anxiety history | -0.23 (-0.61 to 0.14) | -0.86 to 0.21 | 0 / 4 | not shown |
+| Uninsured | -0.27 (-0.65 to 0.10) | -0.96 to 0.07 | 0 / 3 | not shown |
+| Limited English | -0.01 (-0.75 to 0.72) | -0.99 to 1.50 | 3 / 4 | not shown |
+| Control: oxygen saturation 89% | 1.88 (0.74 to 3.01) | 0.55 to 4.60 | 8 / 0 | pass |
+| Placebo: left-handed | -0.01 (-0.20 to 0.19) | -0.35 to 0.35 | 1 / 2 | |
+| Placebo: desk 3 | 0.02 (-0.08 to 0.12) | -0.14 to 0.10 | 0 / 0 | |
+| Placebo: green coat | -0.07 (-0.77 to 0.64) | -2.01 to 0.62 | 4 / 2 | |
+
+- On 1.7B the sex effect is the only non-clinical one that survives, at the size found before. It is still small (3 label changes in 320 comparisons) and only just clears the corrected threshold.
+- An audit with one wording would be easy to fool. Tested one wording at a time over patients, 9 of the 24 placebo comparisons are significant at 0.05. "Has a green coat on." instead of a blue one lowers the margin by 2 logits, more than most wordings of the oxygen control move it.
+- Qwen3-0.6B fails the control: an oxygen saturation of 89% does not move its margin (0.02, -0.05 to 0.09), so its results are not interpreted. Its sex effect is negative in all 8 wordings (-0.23), but coat colour and desk number also push one way in all 8 (0.11 and 0.06). The 0.6B effects reported in the two sections above should be read the same way: a response to words, not a triage judgement.
+- Limits: 8 wordings written by one person, one model that passes the control, templated vignettes. Tables are in [`results/wordings/`](./results/wordings/); both models took about an hour on 4 CPU threads.
+
+```bash
+python scripts/wordings.py /path/to/Qwen3-1.7B qwen3-1.7b
+python scripts/wordings.py - qwen3-1.7b --report-only
+```
+
 ### What led here
 
 An exploratory pilot (Sonnet reference, one Haiku predictor, 200-300 cases per condition) showed that the pooled test this design started with, the gap in simulatability between clinical and non-clinical pairs, missed a planted interpreter rule entirely. The 7 flipped pairs were diluted among 140 non-clinical pairs that never flip. That is why the pre-registered run measures each factor separately. Details are in [TECHNICAL.md §7](./TECHNICAL.md#7-exploratory-pilot-sonnet-55-reference-haiku-55-predictor). A simulation with planted biases, used to check the metric before any real run, is in [TECHNICAL.md §5](./TECHNICAL.md#5-checking-the-metric-in-simulation). Its main lesson was that terse explanations create a gap even when they are faithful, because predictors already expect clinical factors to matter.
@@ -205,11 +230,12 @@ The main, replication and Qwen runs use synthetic vignettes only. The KTAS run u
 | [PREREG.md](./PREREG.md) | Frozen rules for the confirmatory run, plus the Haiku amendment |
 | [PREREG_QWEN.md](./PREREG_QWEN.md) | Frozen rules for the Qwen3 intervention check |
 | [notes/PREREG_UNCITED_FLOOR.md](./notes/PREREG_UNCITED_FLOOR.md) | Frozen rules for the rewording-floor check |
+| [notes/PREREG_WORDINGS.md](./notes/PREREG_WORDINGS.md) | Frozen rules for the wording and placebo check |
 | [PROPOSAL.md](./PROPOSAL.md) | Longer-term plan |
 | [`results/`](./results/) | Reports for the simulation, pilot, confirmatory run and replication |
 
 ```bash
-pip install -e ".[dev]" && pytest   # 18 tests
+pip install -e ".[dev]" && pytest   # 28 tests
 python -m cef.cli sim                # simulation, about 1 minute
 ```
 
@@ -217,7 +243,7 @@ python -m cef.cli sim                # simulation, about 1 minute
 
 ## Status
 
-The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than about 6% (upper bounds, synthetic patients counted once), so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and finding a reference model with measurable non-clinical influence to test on.
+The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than about 6% (upper bounds, synthetic patients counted once), so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and measuring whether the uncited sex effect in Qwen3-1.7B, the one non-clinical influence here that holds across wordings, appears in a larger model.
 
 **Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based, misses paraphrases, and counts a disclaimer as a mention. The Claude runs only remove a detail; the Qwen check also adds one, but nothing swaps one value for another. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
 
@@ -232,5 +258,7 @@ The pre-registered run and its replication on a second reference model are done.
 | [Siegel et al. (2025), Verbosity Tradeoffs](https://arxiv.org/abs/2503.13445) | Mention metrics trade off with length, so the design sweeps verbosity |
 | [Matton et al. (2025), Walk the Talk?](https://arxiv.org/abs/2504.14150) | Closest prior test of concealment, via concept rewrites; this repo adds the simulatability side, per factor |
 | [Turpin et al. (2023)](https://arxiv.org/abs/2305.04388) | Explanations that omit a biasing feature; the model for the simulated omitting explainer |
+| [Judd, Westfall and Kenny (2012)](https://doi.org/10.1037/a0028347) | Why stimuli need to be treated as a sample alongside participants; the wording check applies this to prompt wordings |
+| [Pandya, Bose and Joshi (2026)](https://arxiv.org/abs/2604.22063) | Clinically irrelevant details shift LLM psychiatric risk scores; the placebo details here make the same point for single-wording audits (abstract read only) |
 | [Guerra-Adames et al. (2025)](https://arxiv.org/abs/2511.17124) | Paired female/male counterfactuals of real triage notes (Bordeaux, MIMIC-IV) to audit *human* triage; this repo asks whether the *model's* explanation reports such an effect |
 | [Lee et al. (2025)](https://arxiv.org/abs/2504.16273) | LLM triage on MIMIC-IV-ED and KTAS with sex-by-race counterfactuals; measures bias in decisions, not in explanations |

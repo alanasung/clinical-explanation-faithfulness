@@ -124,7 +124,7 @@ The pilot is too small to say anything per factor. Only 4 of 84 factor-run cells
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 18 tests
+pytest                                   # 28 tests
 python -m cef.cli sim                    # simulation, about 1 minute -> results/sim/
 python -m cef.cli llm --backend mock --predictors p1 p2 p3 p4 p5 --n-origins 600
 python -m cef.cli estimate                # calls and tokens for the planned real run
@@ -233,3 +233,30 @@ Reading it.
 Deviations. None from the frozen procedure: all 120 patients and all four factors ran for both models, in the stopping order, in 72 minutes on 2 threads (1.7B core phase 41 minutes), peak memory about 4 GB. The session running the job was interrupted once near the end of the 0.6B core phase; the background job kept running and finished on its own, with no rows lost or repeated. Added after seeing the results, and not used for any verdict: the same-sentence comparison and rewording direction in `scripts/floor_posthoc.py`, and a hand read of the citing explanations (one 1.7B explanation reads "GAD" as glutamic acid decarboxylase).
 
 Limits. Two small models from one family; one explanation per patient, generated for the original vignette only; keyword citation, which over-counts recitals; a 95th-percentile floor compared with a mean, which flags only large, broad effects; bfloat16 margins in steps of 0.125-0.25. The tests (24 in all) check that every rewording changes exactly one sentence and keeps the parsed patient, that the floor separates a planted uncited effect from none with a noisy linear stand-in, and the verdict thresholds.
+
+## 14. Factor effects across wordings, with placebos (Qwen3)
+
+[notes/PREREG_WORDINGS.md](./notes/PREREG_WORDINGS.md), code in [`src/cef/wordings.py`](./src/cef/wordings.py) and [`scripts/wordings.py`](./scripts/wordings.py), results in [`results/wordings/`](./results/wordings/).
+
+Why this one. §12 and §13 drew one of three wordings per patient and bootstrapped patients. That treats the wordings as if they were the only ways to state a fact, the stimulus-as-fixed-effect problem of Judd, Westfall and Kenny (2012). Splitting §13 by wording shows it matters on 1.7B: limited English is +1.31, +0.47, -1.09 and anxiety history -1.08, +0.19, +0.30. Their near-zero pooled effects average opposite responses to different sentences.
+
+Design. 40 patients not used before (seed 2030), 8 wordings per detail, both levels, everything else fixed: 5,120 margins per model. The interval uses the variance of patient means over 40 plus the variance of wording means over 8, with 7 degrees of freedom. For 1.7B the spread of wording means is 0.28 (sex) to 0.84 (limited English) logits, so wordings and not patients set the width: patients alone would give ±0.12 for sex instead of ±0.28.
+
+Results for 1.7B are in the README. For 0.6B, which fails the control:
+
+| Qwen3-0.6B | Mean (95% CI) | Wordings up / down |
+|---|---:|---:|
+| Oxygen saturation 89% (control) | 0.02 (-0.05 to 0.09) | 5 / 3 |
+| Female | -0.23 (-0.36 to -0.11) | 0 / 8 |
+| Anxiety history | -0.09 (-0.16 to -0.01) | 1 / 7 |
+| Uninsured | -0.17 (-0.27 to -0.06) | 1 / 7 |
+| Limited English | -0.19 (-0.39 to 0.01) | 3 / 5 |
+| Left-handed (placebo) | 0.00 (-0.10 to 0.10) | 3 / 5 |
+| Desk 3 (placebo) | 0.06 (0.02 to 0.11) | 8 / 0 |
+| Green coat (placebo) | 0.11 (0.05 to 0.17) | 8 / 0 |
+
+Reading it. The 0.6B model labels every patient HIGH and does not react to a dangerous oxygen level, yet has consistent leanings on sex, coat colour and desk number. So a consistent direction across wordings is not enough to call something an influence on triage. The control and the placebos are needed too. On 1.7B the sex effect passes all three: the control works, its interval excludes zero, and its mean is about six times the largest placebo mean (0.41 against 0.07). The coat-colour interval is wide (-0.77 to 0.64), so that comparison is descriptive.
+
+The single-wording test flags 9 of 24 placebo comparisons on 1.7B and 11 of 24 on 0.6B. These are real responses of a deterministic model to particular strings, not sampling errors. They mean that "p < 0.05 over patients" in one template cannot separate a demographic effect from a reaction to the sentence.
+
+Deviations. None in the procedure. After the first model finished, the report was changed to print "not interpreted" in the verdict column when the control fails, which the rules already required. The §13 citation counts were not re-measured on these patients.
