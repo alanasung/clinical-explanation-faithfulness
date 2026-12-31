@@ -322,3 +322,46 @@ def test_floor_verdict_needs_low_citation():
     assert verdict(1.0, 0.5, 0.05) == "uncited influence"
     assert verdict(1.0, 0.5, 0.10) == "cited influence"
     assert verdict(0.5, 0.5, 0.0) == "within rewording floor"
+
+
+def test_wording_vignettes_differ_only_in_the_tested_sentence():
+    from cef.wordings import PLACEBOS, TESTS, vignette
+
+    assert {len(v) for v in TESTS.values()} == {8}
+    for t, pairs in TESTS.items():
+        assert len({s for pair in pairs for s in pair}) == 16
+        for x in sample(5, np.random.default_rng(3)):
+            for w, (present, absent) in enumerate(pairs):
+                a, b = vignette(x, 1, t, w, 1), vignette(x, 1, t, w, 0)
+                assert present in a and a.replace(present, absent) == b
+                if t in PLACEBOS:
+                    assert a == render(x, 1) + " " + present
+
+
+def test_new_patients_avoid_earlier_ones():
+    from cef.intervene import distinct_patients
+    from cef.wordings import new_patients
+
+    earlier = {tuple(x) for x in distinct_patients(100, 1)[0]}
+    X, styles = new_patients(40, 2, earlier)
+    assert len(X) == len(styles) == 40 and not earlier & {tuple(x) for x in X}
+
+
+def test_crossed_test_separates_a_stable_effect_from_a_wording_artifact():
+    from cef.wordings import table, TESTS
+
+    rng = np.random.default_rng(0)
+    signs = np.array([1, 1, 1, 1, -1, -1, -1, -1])
+    rows = []
+    for _ in range(40):
+        margin = {}
+        for t in TESTS:
+            eff = {"female": np.full(8, -0.5), "limited_english": 1.0 * signs, "hypoxia": np.full(8, 3.0)}.get(t, np.zeros(8))
+            base = rng.normal(0, 2)
+            margin[t] = [[base + e + rng.normal(0, 0.3), base + rng.normal(0, 0.3)] for e in eff]
+        rows.append({"margin": margin})
+    m = table(rows, rng)[0].set_index("test")
+    assert m.loc["hypoxia", "lo"] > 0
+    assert m.loc["female", "verdict"] == "holds across wordings" and abs(m.loc["female", "effect"] + 0.5) < 0.15
+    le = m.loc["limited_english"]
+    assert le.verdict == "not shown across wordings" and le.single_sig_up == 4 and le.single_sig_down == 4
