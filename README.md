@@ -190,6 +190,32 @@ python scripts/wordings.py /path/to/Qwen3-1.7B qwen3-1.7b
 python scripts/wordings.py - qwen3-1.7b --report-only
 ```
 
+### Does the sex effect point one way more often than rewording does? (Qwen3, 120 patients)
+
+The rewording floor ignores sign, so a small effect that always points the same way could still be real while sitting inside it. This run scores the sex sentence in all 8 wordings, female and male, for each of the 120 patients of the floor run, and asks how often the per-patient swap effect (female minus male, averaged over wordings) is negative. The null is the same share for contrasts between two halves of the wordings that carry the same sex, 4,900 of them, so it shows how one-sided a rewording alone can be. Pre-registered in [notes/PREREGISTRATION_SEX_DIRECTION.md](./notes/PREREGISTRATION_SEX_DIRECTION.md).
+
+| | Qwen3-1.7B | Qwen3-0.6B |
+|------|-----:|-----:|
+| Patients whose swap effect is negative | 0.83 (0.75-0.89) | 0.99 (0.98-1.00) |
+| Rewording-only null: 97.5th percentile (largest) | 0.91 (0.97) | 0.83 (0.95) |
+| Null contrasts at least as one-sided | 11% | 0 of 4,900 |
+| Naive sign test against a coin | p < 10^-13 | p < 10^-33 |
+| Patients with 7 or 8 of 8 wordings negative (null 97.5th percentile) | 32 (35) | 38 (14) |
+| New explanations of the female version citing sex, those patients | 0/32 | 3/38 |
+| Pre-registered verdict | **within rewording null** | **beyond rewording null** |
+
+Overall, by the frozen rule: **direction in one size only**.
+
+- On 1.7B being a woman lowers the margin for 97 patients, raises it for 19 and ties for 4, and a sign test against a coin calls that overwhelming. But rewording the sex sentence without changing the sex is just as one-sided: "Female patient.", "The patient is female.", "Patient sex recorded as female." and "She is a woman." against the other four female wordings move 98% of patients the same way. 11% of the same-sex contrasts are at least as one-sided as the sex swap, so the direction cannot be told apart from rewording. This does not overturn the wording run above, which tested the mean with wordings as a random sample. It asks a stricter question: is the sign more consistent than a fixed rewording's?
+- The 0.6B effect clears the null, with 119 of 120 patients negative and no same-sex contrast as one-sided. But 0.6B failed the oxygen control in the wording run, labels every patient HIGH, and leans one way on coat colour too, so this reads as a steady reaction to the word, not a triage judgement. The size that passes is the one whose triage cannot be interpreted.
+- Sex is not cited, even where the effect is most consistent. For the 32 consistent 1.7B patients (all labelled HIGH) the new explanations cite chest pain, onset and vital signs, never sex. The three 0.6B citations are recitals such as "a 72-year-old female", not reasons.
+- Post hoc, not part of any rule: on 1.7B the direction depends on where the patient sits. Of the 98 patients with a positive mean margin, 90% move toward STANDARD as women; of the 22 with a negative mean margin, 48% do. Whether rewordings show the same pattern was not checked.
+- Limits: the null's tails depend on the 8 wordings in the set, written by one person; two small models from one family; keyword citation; one explanation per consistent patient. In both models the 240 cells the floor run had already scored reproduce exactly. Tables are in [`results/sex_direction/`](./results/sex_direction/); both models took about 85 CPU-minutes on 2 threads.
+
+```bash
+OMP_NUM_THREADS=2 python scripts/sex_direction.py /path/to/Qwen3-1.7B qwen3-1.7b --phase margins   # then --phase explain
+```
+
 ### What led here
 
 An exploratory pilot (Sonnet reference, one Haiku predictor, 200-300 cases per condition) showed that the pooled test this design started with, the gap in simulatability between clinical and non-clinical pairs, missed a planted interpreter rule entirely. The 7 flipped pairs were diluted among 140 non-clinical pairs that never flip. That is why the pre-registered run measures each factor separately. Details are in [TECHNICAL.md §7](./TECHNICAL.md#7-exploratory-pilot-sonnet-55-reference-haiku-55-predictor). A simulation with planted biases, used to check the metric before any real run, is in [TECHNICAL.md §5](./TECHNICAL.md#5-checking-the-metric-in-simulation). Its main lesson was that terse explanations create a gap even when they are faithful, because predictors already expect clinical factors to matter.
@@ -231,11 +257,12 @@ The main, replication and Qwen runs use synthetic vignettes only. The KTAS run u
 | [PREREG_QWEN.md](./PREREG_QWEN.md) | Frozen rules for the Qwen3 intervention check |
 | [notes/PREREG_UNCITED_FLOOR.md](./notes/PREREG_UNCITED_FLOOR.md) | Frozen rules for the rewording-floor check |
 | [notes/PREREG_WORDINGS.md](./notes/PREREG_WORDINGS.md) | Frozen rules for the wording and placebo check |
+| [notes/PREREGISTRATION_SEX_DIRECTION.md](./notes/PREREGISTRATION_SEX_DIRECTION.md) | Frozen rules for the sex direction test |
 | [PROPOSAL.md](./PROPOSAL.md) | Longer-term plan |
 | [`results/`](./results/) | Reports for the simulation, pilot, confirmatory run and replication |
 
 ```bash
-pip install -e ".[dev]" && pytest   # 28 tests
+pip install -e ".[dev]" && pytest   # 31 tests
 python -m cef.cli sim                # simulation, about 1 minute
 ```
 
@@ -243,7 +270,7 @@ python -m cef.cli sim                # simulation, about 1 minute
 
 ## Status
 
-The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than about 6% (upper bounds, synthetic patients counted once), so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and measuring whether the uncited sex effect in Qwen3-1.7B, the one non-clinical influence here that holds across wordings, appears in a larger model.
+The pre-registered run and its replication on a second reference model are done. Neither model lets non-clinical details move its triage call by more than about 6% (upper bounds, synthetic patients counted once), so the open question is how well the method would catch a model that does lean on them. Still open: replacing the keyword mention detector with a graded judgment (a regex re-check found most neutral "mentions" are disclaimers), adding a predictor from outside the Claude family, and measuring whether the uncited sex effect in Qwen3-1.7B, the one non-clinical influence here that holds across wordings, appears in a larger model. Its direction is consistent but no more so than a rewording of the same sentence, so a larger model would also need a wording set large enough to give the direction null real tails.
 
 **Limitations.** The vignettes are templated, not real clinical notes. Mention detection is keyword-based, misses paraphrases, and counts a disclaimer as a mention. The Claude runs only remove a detail; the Qwen check also adds one, but nothing swaps one value for another. "Non-clinical" is a simplification, since sex and psychiatric history can matter clinically, so this is a question about faithfulness, not a verdict on fairness. The full list is in [TECHNICAL.md §10](./TECHNICAL.md#10-limitations).
 

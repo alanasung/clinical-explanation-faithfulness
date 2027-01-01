@@ -379,3 +379,44 @@ def test_wording_verdicts_need_the_control():
     rng = np.random.default_rng(0)
     m = table(_wording_rows(rng, control=0.0), rng)[0]
     assert set(m.verdict[m.kind == "non-clinical"]) == {"not interpreted"}
+
+
+def _direction_margins(rng, effect, n=120, wording_sd=0.0):
+    from cef.direction import K
+
+    base = rng.normal(0, 2, size=(n, 1))
+    word = rng.normal(0, wording_sd, size=(1, K, 2))
+    m = base[:, :, None] + word + rng.normal(0, 0.5, size=(n, K, 2))
+    m[:, :, 0] += effect
+    return m
+
+
+def test_direction_null_is_symmetric_and_counts_every_split_pair():
+    from cef.direction import SPLITS, null_per_patient, share_negative
+
+    assert len(SPLITS) == 70 and all(s.sum() == 4 for s in SPLITS)
+    m = _direction_margins(np.random.default_rng(1), 0.0)
+    null = share_negative(null_per_patient(m).T)
+    assert null.shape == (4900,) and abs(np.median(null) - 0.5) < 1e-9
+    assert np.allclose(np.sort(null), np.sort(1 - null))
+
+
+def test_direction_finds_a_consistent_shift_and_not_a_null_one():
+    from cef.direction import overall_verdict, summary
+
+    rng = np.random.default_rng(2)
+    real = summary(_direction_margins(rng, -0.6), rng)
+    none = summary(_direction_margins(rng, 0.0), rng)
+    assert real["verdict"] == "beyond rewording null" and real["share_negative"] > 0.9
+    assert none["verdict"] == "within rewording null"
+    assert overall_verdict({"a": real["verdict"], "b": real["verdict"]}) == "direction is real"
+    assert overall_verdict({"a": real["verdict"], "b": none["verdict"]}) == "direction in one size only"
+
+
+def test_direction_null_widens_when_single_wordings_push_one_way():
+    from cef.direction import summary
+
+    rng = np.random.default_rng(3)
+    quiet = summary(_direction_margins(rng, 0.0), rng)
+    loud = summary(_direction_margins(rng, 0.0, wording_sd=1.0), rng)
+    assert loud["null_q975"] > quiet["null_q975"] + 0.1

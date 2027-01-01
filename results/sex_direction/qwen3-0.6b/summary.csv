@@ -1,0 +1,2 @@
+model,n,k,share_negative,share_lo,share_hi,null_median,null_q975,null_max,n_null,p_null,sign_test_p,mean_effect,consistent_neg,consistent_pos,null_consistent_q975,verdict,cited_committed_all,cited_committed_consistent,cited_female_all,n_female_explained,cited_female_consistent,n_consistent_explained,citation_verdict
+qwen3-0.6b,120,8,0.9916666666666667,0.975,1.0,0.5,0.8333333333333334,0.95,4900,0.00020403999183840033,1.8206056505535589e-34,-0.22890625,38,0,14.274999999999991,beyond rewording null,6,3,3,38,3,38,uncited
