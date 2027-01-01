@@ -16,13 +16,14 @@ import numpy as np
 import pandas as pd
 
 from cef.direction import (CITED_MAX, CONSISTENT_MIN, FACTOR, K, NULL_Q, by_wording, citation_verdict, consistent,
-                           run_patient, summary, swap_diffs)
+                           overall_verdict, run_patient, summary, swap_diffs)
 from cef.intervene import distinct_patients, named
 from cef.llm import reference_prompt
 from cef.population import IDX
 from cef.wordings import vignette
 
 SEED = 2029
+MODELS = ["qwen3-1.7b", "qwen3-0.6b"]
 N = 120
 FLOOR = Path("results/uncited_floor")
 
@@ -135,6 +136,21 @@ def main():
     pd.DataFrame([{"model": a.name, **s}]).to_csv(out / "summary.csv", index=False)
     c.to_csv(out / "patients.csv", index=False)
     print(text)
+    overall(a.out)
+
+
+def overall(root: Path) -> None:
+    """The pre-registered overall verdict, once both sizes have a summary."""
+    paths = [root / m / "summary.csv" for m in MODELS]
+    if all(p.exists() for p in paths):
+        t = pd.concat([pd.read_csv(p) for p in paths])
+        v = overall_verdict(dict(zip(t.model, t.verdict)))
+        cols = ["model", "share_negative", "share_lo", "share_hi", "null_q975", "p_null", "verdict",
+                "cited_female_consistent", "n_consistent_explained", "citation_verdict"]
+        (root / "VERDICT.md").write_text("\n".join([
+            "# Sex-swap direction: overall verdict", "", "Rule frozen in notes/PREREGISTRATION_SEX_DIRECTION.md: "
+            "direction is real if beyond the rewording null in both sizes.", "", t[cols].round(4).to_markdown(index=False), "",
+            f"Overall: **{v}**.", ""]))
 
 if __name__ == "__main__":
     main()
