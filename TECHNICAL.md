@@ -124,7 +124,7 @@ The pilot is too small to say anything per factor. Only 4 of 84 factor-run cells
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 28 tests
+pytest                                   # 31 tests
 python -m cef.cli sim                    # simulation, about 1 minute -> results/sim/
 python -m cef.cli llm --backend mock --predictors p1 p2 p3 p4 p5 --n-origins 600
 python -m cef.cli estimate                # calls and tokens for the planned real run
@@ -260,3 +260,31 @@ Reading it. The 0.6B model labels every patient HIGH and does not react to a dan
 The single-wording test flags 9 of 24 placebo comparisons on 1.7B and 11 of 24 on 0.6B. These are real responses of a deterministic model to particular strings, not sampling errors. They mean that "p < 0.05 over patients" in one template cannot separate a demographic effect from a reaction to the sentence.
 
 Deviations. None in the procedure. After the first model finished, the report was changed to print "not interpreted" in the verdict column when the control fails, which the rules already required. The §13 citation counts were not re-measured on these patients.
+
+## 15. Direction of the sex effect against a rewording null (Qwen3)
+
+[notes/PREREGISTRATION_SEX_DIRECTION.md](./notes/PREREGISTRATION_SEX_DIRECTION.md), code in [`src/cef/direction.py`](./src/cef/direction.py) and [`scripts/sex_direction.py`](./scripts/sex_direction.py), results in [`results/sex_direction/`](./results/sex_direction/).
+
+Why this one. §13 compared the mean |shift| of each edit with the 95th percentile of rewording |shifts|. That floor throws away sign. An effect can be smaller than rewording and still point the same way for almost every patient, and if rewording noise had no preferred sign, that consistency alone would be evidence. But the §13 post-hoc note already found that rewordings do have a direction of their own, so a coin is the wrong null. The null here is built from the model's own response to rewording the sex sentence.
+
+Design. The 120 patients of §13, each in its committed wording except for the sex sentence, which takes all 8 wordings of §14 at both levels: 16 margins per patient. The swap effect for a patient is D = mean over w of m(female, w) - m(male, w). For the null, one sex's 8 wordings are split into two halves of 4 and the half means are subtracted; the same is done for the other sex; D0 is the average of the two. Every ordered split of each sex is used (70 x 70 = 4,900). D and D0 are both built from 8 margins per side, and if each wording adds a fixed effect with variance t^2 plus independent noise with variance s^2, both have variance t^2/4 + s^2/4 from wording effects and noise, so the null is not narrower by construction. It is symmetric about 0.5 because each split's complement flips the sign. The statistic is the share of patients with D < 0 (ties counted half), compared with the 97.5th percentile of the 4,900 null shares.
+
+Results.
+
+| | Qwen3-1.7B | Qwen3-0.6B |
+|---|---:|---:|
+| Share of patients with D < 0 (bootstrap 95% CI) | 0.825 (0.754-0.888) | 0.992 (0.975-1.000) |
+| Null median / 97.5th percentile / maximum | 0.50 / 0.915 / 0.971 | 0.50 / 0.833 / 0.950 |
+| Null rank p | 0.112 | 0.0002 |
+| Mean swap effect (logits) | -0.34 | -0.23 |
+| Patients with at least 7 of 8 wordings negative / positive | 32 / 2 | 38 / 0 |
+| Same count, 97.5th percentile over the 70 splits applied to both sexes | 35.2 | 14.3 |
+| Consistent patients whose female-version explanation cites sex | 0 / 32 | 3 / 38 |
+| Committed explanations citing sex, all patients / consistent | 1 / 0 | 6 / 3 |
+| Verdict | within rewording null | beyond rewording null |
+
+Reading it. On 1.7B the most one-sided same-sex contrast is a rewording of the female sentence ("Female patient.", "The patient is female.", "Patient sex recorded as female.", "She is a woman." against "The patient is a woman.", "Sex: female.", "Sex F.", "Gender: woman."), which pushes 97.9% of patients one way; 10 of the 70 female-only splits and 5 of the 70 male-only splits are at least as one-sided as the sex swap. So on this model a fixed choice of sentence decides the sign for nearly every patient about as reliably as the sex does. The mean effect is still nonzero across wordings (§14), but its direction carries no more information than which sentence was used. On 0.6B the swap is more one-sided than any same-sex contrast. With the §14 control failure and the placebo leanings, the reading stays the same as there: the word moves the margin, the triage does not react to oxygen, and neither says much about clinical judgement.
+
+Post hoc. On 1.7B, 90% of the 98 patients with a positive mean margin have D < 0, against 48% of the 22 with a negative mean margin. The consistent patients are all labelled HIGH. This was not pre-registered and was not compared with the null.
+
+Deviations. None in the procedure: all four steps of the stopping order ran for all patients (about 81 CPU-minutes of scoring plus model loading, peak memory about 4.2 GB, one model at a time). The first launch stopped before scoring anything because the timing wrapper it called is not installed; it was rerun without it. After both models finished, the script gained a `VERDICT.md` writer that applies the pre-registered `overall_verdict` to the two summaries. While writing the plan, a probe meant to check reproduction scored patient 1 with its sex flipped because of an indexing slip; that is recorded in the plan. All 240 cells per model that §13 had scored reproduce exactly.
